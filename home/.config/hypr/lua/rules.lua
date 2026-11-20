@@ -81,6 +81,77 @@ hl.window_rule({
     fullscreen_state = "2 2",
 })
 
+-- The two rules above act once, at map time. Some games move their own window
+-- afterwards, and then nothing puts it back. Red Dead Redemption 2 (Nov 2026)
+-- maps through the Rockstar launcher, then its borderless window drops out of
+-- fullscreen, floats, and places itself at its own idea of "output 0": in four
+-- launches it ended up tiled under the bar once, and twice floating at
+-- x=-5240 -- off every screen, on a workspace nobody was looking at, so the
+-- game seemed not to start at all.
+--
+-- So for the first KEEP_S seconds of a game window's life, every title change,
+-- workspace move or float change re-checks it, after a short settle, and
+-- puts it back where the rules meant it: on the primary, fullscreen (2, 2),
+-- not floating. Only windows with a title: Rockstar's launcher keeps a
+-- 160x20 untitled steam_app window around that must stay where it is. At most
+-- KEEP_TRIES fixes per window, so a game that insists cannot loop it. After
+-- KEEP_S the window is yours: the ALT+F family (fsstate.py) is not fought.
+if P then
+    local KEEP_S, KEEP_TRIES, SETTLE_MS = 60, 5, 1200
+    local kept = {}   -- address -> { since = os.time(), tries = n, timer = HL.Timer|nil }
+
+    local function game_window(w)
+        return w ~= nil and (w.class or ""):find("^steam_app_") ~= nil and (w.title or "") ~= ""
+    end
+
+    local function settled(w)
+        return w.monitor ~= nil and w.monitor.name == P and not w.floating
+            and w.fullscreen == 2 and w.fullscreen_client == 2
+    end
+
+    local function keep(addr)
+        local k = kept[addr]
+        if k == nil then return end
+        k.timer = nil
+        local target = "address:" .. addr
+        local w = hl.get_window(target)
+        if not game_window(w) or settled(w) then return end
+        if os.time() - k.since > KEEP_S or k.tries >= KEEP_TRIES then return end
+        k.tries = k.tries + 1
+        if w.monitor == nil or w.monitor.name ~= P then
+            hl.dispatch(hl.dsp.window.move({ monitor = P, follow = false, window = target }))
+        end
+        if w.floating then
+            hl.dispatch(hl.dsp.window.float({ action = "disable", window = target }))
+        end
+        hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 2, client = 2, window = target }))
+    end
+
+    local function watch(w)
+        if w == nil or (w.class or ""):find("^steam_app_") == nil then return end
+        local addr = w.address
+        local k = kept[addr]
+        if k == nil then
+            k = { since = os.time(), tries = 0 }
+            kept[addr] = k
+        end
+        if os.time() - k.since > KEEP_S then return end
+        if k.timer then k.timer:set_enabled(false) end
+        k.timer = hl.timer(function() keep(addr) end, { timeout = SETTLE_MS, type = "oneshot" })
+    end
+
+    hl.on("window.open", watch)
+    hl.on("window.title", watch)
+    hl.on("window.move_to_workspace", watch)
+    hl.on("window.update_state", watch)
+    hl.on("window.close", function(w)
+        if w ~= nil and kept[w.address] then
+            if kept[w.address].timer then kept[w.address].timer:set_enabled(false) end
+            kept[w.address] = nil
+        end
+    end)
+end
+
 -- Games are always opaque. Some engines hand the compositor a surface with an
 -- alpha channel they never meant to be used (the P.T. port in
 -- ~/.local/share/pt-pc-port, class "pt", is one: native Wayland, opacity 1.0

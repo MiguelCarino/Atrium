@@ -255,11 +255,16 @@ def notify(title, body):
 def gamemode():
     """lua/gamemode.lua's own test (animations off == gamemode on), over
     Hyprland's socket -- no hyprctl started. None when Hyprland does not
-    answer."""
+    answer. The Lua config answers {"bool": false}; hyprlang configs
+    answered {"int": 0}."""
     got = desk_common.hypr_request("getoption animations:enabled", json=True)
-    if not isinstance(got, dict) or "int" not in got:
+    if not isinstance(got, dict):
         return None
-    return got["int"] == 0
+    if "bool" in got:
+        return got["bool"] is False
+    if "int" in got:
+        return got["int"] == 0
+    return None
 
 
 # -- what `auto` wants ---------------------------------------------------------------

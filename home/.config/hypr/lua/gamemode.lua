@@ -281,6 +281,30 @@ if steam_game_count() == 0 then steam_restore() end
 hl.on("window.open",  steam_hide)
 hl.on("window.class", steam_hide)
 
+-- Only Steam lives on special:steam. Any other window that opens while the
+-- overlay is showing (Super+Ctrl+G, or left open after a game) lands inside
+-- it, and a special workspace stays drawn over every workspace you switch to:
+-- on 2026-11-20 Firefox, Files and two image viewers sat in front of every
+-- workspace on the primary. Such a window goes to the regular workspace on
+-- its screen instead, and the overlay closes so the new window is in view.
+-- Windows you move onto special:steam yourself are left alone (open only).
+local function steam_keep_out(w)
+    if w == nil or is_steam_client(w) or w.workspace == nil
+        or w.workspace.name ~= steam_hidden_ws then return end
+    local mon = w.monitor
+    local ws = mon and mon.active_workspace
+    if ws == nil then return end
+    hl.dispatch(hl.dsp.window.move({ workspace = ws.name, follow = false,
+                                     window = "address:" .. w.address }))
+    local shown = mon.active_special_workspace
+    if mon.focused and shown ~= nil and shown.name == steam_hidden_ws then
+        hl.dispatch(hl.dsp.workspace.toggle_special("steam"))
+    end
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+end
+
+hl.on("window.open", steam_keep_out)
+
 -- Peek at the hidden Steam over the game; again to tuck it away. Bare name as a
 -- string: see the toggle_special note on the scratchpad bind in lua/binds.lua.
 hl.bind(mainMod .. "+CTRL+G", hl.dsp.workspace.toggle_special("steam"), { description = "Games: Show / hide Steam" })

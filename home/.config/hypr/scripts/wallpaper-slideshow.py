@@ -455,9 +455,11 @@ def motion_on():
 
 
 def gamemode():
-    """lua/gamemode.lua's own test: animations off == gamemode on."""
+    """lua/gamemode.lua's own test: animations off == gamemode on. The Lua
+    config answers {"bool": false}; hyprlang configs answered {"int": 0}."""
     try:
-        return hypr_request("j/getoption animations:enabled").get("int", 1) == 0
+        answer = hypr_request("j/getoption animations:enabled")
+        return answer.get("bool") is False or answer.get("int") == 0
     except (OSError, ValueError):
         return False
 
