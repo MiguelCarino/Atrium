@@ -220,5 +220,58 @@ class SlideshowOptions(unittest.TestCase):
             slide.LOCK_LINKS = old
 
 
+class MatchedSet(unittest.TestCase):
+    """step_matched with a monitor that has no picture of the set (B): it must
+    not count as new on every poll."""
+
+    def setUp(self):
+        self.root = os.path.join(helpers.SCRATCH, "matched")
+        for output, names in (("A", ("set-1.png", "set-2.png", "other.png")), ("B", ("other.png",))):
+            os.makedirs(os.path.join(self.root, output), exist_ok=True)
+            for n in names:
+                open(os.path.join(self.root, output, n), "w").close()
+        self.old = {k: getattr(slide, k) for k in
+                    ("folder", "prefix", "set_wallpaper", "save_state", "link_for_lock", "retheme", "theme_output")}
+        slide.folder = lambda output: os.path.join(self.root, output)
+        slide.prefix = lambda: "set-"
+        slide.set_wallpaper = lambda output, path: True
+        slide.save_state = slide.retheme = lambda *a: None
+        slide.link_for_lock = lambda *a: None
+        slide.theme_output = lambda: "A"
+        s = self.s = slide.Slideshow.__new__(slide.Slideshow)
+        s.current = {"A": self.pic("A", "set-1.png")}
+        s.visible_for, s.queue, s.names = {}, {}, []
+        s.applied, s.shared_visible = {"A"}, 0.0
+        s.options = {"interval": 600, "auto": True, "shuffle": False}
+        self.cov = {"A": (False, "visible"), "B": (False, "visible")}
+
+    def tearDown(self):
+        for k, v in self.old.items():
+            setattr(slide, k, v)
+
+    def pic(self, output, name):
+        return os.path.join(self.root, output, name)
+
+    def test_a_chosen_picture_stays(self):
+        chosen = self.pic("A", "other.png")
+        self.s.choose(f"show\tA\t{chosen}", self.cov)
+        for _ in range(3):
+            self.s.step_matched(5.0, None, self.cov)
+        self.assertEqual(self.s.current["A"], chosen)
+
+    def test_the_set_still_rotates(self):
+        self.s.step_matched(5.0, None, self.cov)
+        self.assertEqual(self.s.shared_visible, 5.0)
+        self.s.step_matched(600.0, None, self.cov)
+        self.assertEqual(self.s.current["A"], self.pic("A", "set-2.png"))
+
+    def test_a_monitor_with_the_set_is_still_restored(self):
+        open(self.pic("B", "set-1.png"), "w").close()
+        self.s.step_matched(5.0, None, self.cov)
+        self.assertEqual(self.s.current["B"], self.pic("B", "set-1.png"))
+        self.assertIn("B", self.s.applied)
+        os.remove(self.pic("B", "set-1.png"))
+
+
 if __name__ == "__main__":
     unittest.main()

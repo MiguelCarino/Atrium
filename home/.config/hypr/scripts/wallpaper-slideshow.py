@@ -691,7 +691,13 @@ class Slideshow:
 
     def step_matched(self, dt, forced, cov):
         outputs = list(cov)
-        new = [o for o in outputs if o not in self.applied]
+        # New = not set since start AND with a picture of the set to be given.
+        # A monitor whose folder has none of the set can never be applied, and
+        # counting it as new forever sent every poll down the branch below:
+        # a picture chosen with `show` on another monitor was replaced within
+        # POLL seconds, and the shared clock under it was never reached, so
+        # the set did not rotate at all.
+        new = [o for o in outputs if o not in self.applied and images(o)]
         if new or forced is not None:
             lead = theme_output()
             leader = lead if lead in outputs else sorted(outputs)[0]
