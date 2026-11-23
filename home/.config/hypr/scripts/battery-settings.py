@@ -5,7 +5,7 @@ the battery settings it changes.
     battery-settings.py status                 JSON (below)
     battery-settings.py set warn_at 20,10,5    the low-battery warnings, percent
                                                ("none": no warnings at all)
-    battery-settings.py set saver_auto_at 15   the saver turns itself on at 15 %
+    battery-settings.py set saver_auto_at 15   the saver turns itself on at 15%
                                                (0: never)
     battery-settings.py set saver_on_unplug on|off
                                                ...or as soon as the charger is out
@@ -25,8 +25,8 @@ owns; charge_limit in the same file is charge-limit.py's mirror and is not
 settable here (writing it would not move the firmware's limit).
 
 After a saver setting changes, `battery-saver.py auto` runs once (only on a
-machine with a battery). Without it a new "turn on at 30 %" while the
-battery already reads 25 % would wait for the next percent's uevent to
+machine with a battery). Without it a new "turn on at 30%" while the
+battery already reads 25% would wait for the next percent's uevent to
 take effect, a minute or more; auto also respects an "off" you gave by hand
 during this discharge (battery-saver.py's "declined"), so picking a value
 never overrides that. warn_at needs nothing of the kind: power-watch.py

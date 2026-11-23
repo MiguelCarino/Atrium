@@ -72,7 +72,7 @@ def send(msg):
 
 
 def vol_limit():
-    """How far the volume keys may go: wpctl's -l, 1.0 (100 %), or 1.5 with
+    """How far the volume keys may go: wpctl's -l, 1.0 (100%), or 1.5 with
     over-amplification on in Settings > Sound (sound-settings.py boost, which
     keeps it in $XDG_STATE_HOME/hypr/sound.json). Read here rather than by
     running sound-settings.py, so a key press stays one small process."""

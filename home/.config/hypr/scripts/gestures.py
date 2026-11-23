@@ -960,7 +960,7 @@ def human(data):
     lines = [f"gestures {'on' if sw['gestures'] else 'off'}, gaze {'on' if sw['gaze'] else 'off'} "
              f"(Settings > Gestures & gaze); presence service {data['service']}",
              "gestures: " + ", ".join(f"{g} -> {s['map_' + g]}" for g in GESTURES),
-             f"hold {s['hold_ms']} ms, swipe {s['swipe']} %, {s['fps']} fps, cpu {s['cpu']} %, "
+             f"hold {s['hold_ms']} ms, swipe {s['swipe']}%, {s['fps']} fps, cpu {s['cpu']}%, "
              f"gaze dwell {s['dwell_ms']} ms, focus {s['gaze_focus']}",
              "calibrated: " + (", ".join(s["calibration"]) or "none")]
     if not all(data["installed"].values()):

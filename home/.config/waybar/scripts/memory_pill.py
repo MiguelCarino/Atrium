@@ -9,9 +9,9 @@ a memory chip and the pressure when it is not.
 The level is memory.py's (the CPU panel's MEMORY section), so the pill and
 the panel never disagree about what "tight" means:
 
-    calm      some avg10 < 5 and at least 15 % available   -> hidden
-    warn      some avg10 >= 5, or under 15 % available     -> .warn
-    crit      full avg10 >= 2, or under 6 % available      -> .crit
+    calm      some avg10 < 5 and at least 15% available   -> hidden
+    warn      some avg10 >= 5, or under 15% available     -> .warn
+    crit      full avg10 >= 2, or under 6% available      -> .crit
 
 (some = the share of the last 10 s that at least one task waited for
 memory; full = that every task did -- /proc/pressure/memory.) The text is

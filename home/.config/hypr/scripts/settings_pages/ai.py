@@ -179,7 +179,7 @@ def ram_chips(current, default, total):
 
 def cpu_chips(current, cpus):
     values = set(CPU_STEPS) | ({current} if current else set())
-    return [("0", "no limit")] + [(str(v), f"{v} %  ({max(1, round(v * cpus / 100))} threads)")
+    return [("0", "no limit")] + [(str(v), f"{v}%  ({max(1, round(v * cpus / 100))} threads)")
                                   for v in sorted(values)]
 
 
@@ -192,7 +192,7 @@ def limits_line(s):
     if s["where"] == "none":
         return "LM Studio is not running; it starts inside these limits"
     use = s.get("usage") or {}
-    cpu = f", CPU {use['cpu_pct']:.0f} %" if use.get("cpu_pct") is not None else ""
+    cpu = f", CPU {use['cpu_pct']:.0f}%" if use.get("cpu_pct") is not None else ""
     if s["where"] == "outside":
         who = "the LM Studio app" if s["app"] else "a terminal `lms` or the app"
         return (f"!  Running outside the limits (started by {who}): {gbs_gib(use.get('current'))} "
@@ -610,7 +610,7 @@ class Page:
             f"{mach['ram_gb']:.0f} GB for LM Studio and its models")
         self.cpu.set(cpu_chips(lim["cpu_limit_pct"], mach["cpus"]), str(lim["cpu_limit_pct"]))
         self.cpu_sub.set_text(
-            (f"{lim['cpu_limit_pct']} % of all {mach['cpus']} threads" if lim["cpu_limit_pct"] else
+            (f"{lim['cpu_limit_pct']}% of all {mach['cpus']} threads" if lim["cpu_limit_pct"] else
              "No limit") + " for LM Studio")
         on = bool(lim["llm_low_priority"])
         self.low.set_state(on)
@@ -630,7 +630,7 @@ class Page:
         pct = round(100 * card["used"] / card["total"]) if card["total"] else 0
         level = "critical" if pct >= 95 else "warning" if pct >= 85 else ""
         grid, _ = row("", card["name"], f"{gbs(card['used'])} of {gbs(card['total'])} in use, "
-                      f"{gbs(card['total'] - card['used'])} free", dp.label(f"{pct} %", "ctl-value"))
+                      f"{gbs(card['total'] - card['used'])} free", dp.label(f"{pct}%", "ctl-value"))
         grid.attach(bar(pct, level), 1, 2, 2, 1)
         self.card.pack_start(grid, False, False, 0)
         if card["procs"]:

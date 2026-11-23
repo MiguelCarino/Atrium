@@ -733,7 +733,7 @@ def calm_top(img):
 
 def cap_fields(img):
     """FIELD_LUM: dim any LARGE bright area (the luminance of a copy blurred
-    over ~6 % of the height) down to the ceiling, smoothly, so a pale sky or
+    over ~6% of the height) down to the ceiling, smoothly, so a pale sky or
     a light abstract is held as a field while small highlights keep their
     contrast to it."""
     H = img.shape[0]

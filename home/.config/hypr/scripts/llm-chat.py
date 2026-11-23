@@ -288,7 +288,7 @@ rewrites those files, an open window reloads its stylesheet, its words
 stylesheet's md-* names) and its mascot, without a restart. The mascot's
 grid is sized from the
 stage's allocation and the mono font's cell (Pango), and made again on resize.
-A window 1100 px wide or more has the stage in a column on the right (45 % of
+A window 1100 px wide or more has the stage in a column on the right (45% of
 the width), the conversation and input box beside it; under 1000 px it goes
 back on top.
 It animates at 10 fps while something happens, slows to 2.5 fps after 10 s of
@@ -2338,7 +2338,7 @@ class Front(Gtk.Window):
         return False
 
     def on_paned_size(self, paned, alloc):
-        """The stage's share of the height: 40 % of it, 150 px at least, so it
+        """The stage's share of the height: 40% of it, 150 px at least, so it
         grows and shrinks with the window (the art's font scales to fill it). A fixed
         330 left a short tile (a half-height split) a line of conversation;
         once the handle has been dragged, the hand's choice stands. Beside

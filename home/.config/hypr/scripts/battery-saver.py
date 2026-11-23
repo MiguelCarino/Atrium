@@ -87,7 +87,7 @@ Switching it OFF yourself while on battery is a decision too: the reasons
 that held at that moment are written down (declined) and `auto` does not
 switch the saver back on for them until the charger is plugged in -- else
 the next percent's uevent would undo your "off" a minute later. A NEW reason
-still counts: off at 50 % with saver_on_unplug declines "unplug", and
+still counts: off at 50% with saver_on_unplug declines "unplug", and
 reaching saver_auto_at later still switches it on, with why=auto.
 
 State

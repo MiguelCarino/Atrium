@@ -480,7 +480,7 @@ class Matrices(ScreenColorCase):
             handle.write("40")
         m = self.sent({"screens": {"*": {"brightness": 50}}, "night": 0})
         self.assertEqual(m[10][0], 1.0)                 # eDP-1: the backlight's job
-        self.assertAlmostEqual(m[11][0], 0.2, places=2)  # DP-1: 50 % x dim 40 %
+        self.assertAlmostEqual(m[11][0], 0.2, places=2)  # DP-1: 50% x dim 40%
 
     def test_backlit_matrix_keeps_its_colour(self):
         m = self.sent({"screens": {"eDP-1": {"warmth": 3000}}, "night": 0})

@@ -603,7 +603,7 @@ def gather_memory():
     total, avail = mem.get("MemTotal", 0), mem.get("MemAvailable", 0)
     used = total - avail
     rows = [make_row("RAM", human_bytes(total, True), [
-        f"in use {human_bytes(used, True)} ({used * 100 // total if total else 0} %)  ·  "
+        f"in use {human_bytes(used, True)} ({used * 100 // total if total else 0}%)  ·  "
         f"available {human_bytes(avail, True)}",
         f"cache and buffers {human_bytes(mem.get('Cached', 0) + mem.get('Buffers', 0), True)}  ·  "
         f"shared {human_bytes(mem.get('Shmem', 0), True)}",
@@ -613,7 +613,7 @@ def gather_memory():
     swaps = parse_swaps(read("/proc/swaps"))
     for sw in swaps:
         z = zram.get(sw["name"])
-        lines = [f"in use {human_bytes(sw['used'], True)} ({sw['used'] * 100 // sw['size'] if sw['size'] else 0} %)"
+        lines = [f"in use {human_bytes(sw['used'], True)} ({sw['used'] * 100 // sw['size'] if sw['size'] else 0}%)"
                  f"  ·  priority {sw['prio']}"]
         if z:
             ratio = f"{z['data'] / z['compr']:.1f}×" if z["compr"] else "-"
@@ -704,14 +704,14 @@ def card_for_bus(cards, bus):
 
 
 def gpu_numbers(card):
-    """A gpu.py card's numbers as one line for the page: "busy 7 %  ·  VRAM
+    """A gpu.py card's numbers as one line for the page: "busy 7%  ·  VRAM
     in use 2161 of 24564 MiB  ·  43 °C  ·  12 W" -- what the card says, the
     rest left out; an integrated card's memory is the RAM. "" for none."""
     if not card:
         return ""
     parts = []
     if card.get("util") is not None:
-        parts.append(f"busy {card['util']} %")
+        parts.append(f"busy {card['util']}%")
     if card.get("vram_total") and card.get("discrete") is not False:
         used = card.get("vram_used")
         parts.append(f"VRAM in use {used} of {card['vram_total']} MiB" if used is not None
@@ -745,7 +745,7 @@ def gather_gpu():
                     if g["pcie.link.gen.max"] else "")
             rows.append(make_row(g["name"], vram, [
                 f"driver {g['driver_version']}" + (f"  ·  CUDA {cuda}" if cuda else ""),
-                f"VRAM in use {used} of {total} MiB" + (f"  ·  busy {g['utilization.gpu']} %" if g["utilization.gpu"] else ""),
+                f"VRAM in use {used} of {total} MiB" + (f"  ·  busy {g['utilization.gpu']}%" if g["utilization.gpu"] else ""),
                 "  ·  ".join(x for x in (link, f"bus {short_bus(g['pci.bus_id'])}") if x),
                 (f"{g['temperature.gpu']} °C" if g["temperature.gpu"] else "") + power
                 + (f"  ·  up to {g['clocks.max.graphics']} MHz" if g["clocks.max.graphics"] else ""),
@@ -905,7 +905,7 @@ def fs_line(node, depth):
     if mounts:
         real = sorted(mounts, key=len)
         use = usage(real[0])
-        full = (f"  ·  {human_bytes(use[0])} used of {human_bytes(use[1])} ({use[0] * 100 // use[1]} %)"
+        full = (f"  ·  {human_bytes(use[0])} used of {human_bytes(use[1])} ({use[0] * 100 // use[1]}%)"
                 if use else "")
         return f"{head}  {fstype}{label}  on {', '.join(real[:4])}{' …' if len(real) > 4 else ''}{full}"
     return f"{head}  {fstype}{label}  not mounted"
@@ -1356,7 +1356,7 @@ def gather_look():
         f"accent {accent}" + ("  ·  follows the wallpaper"
                               if status.get("theme_auto") and status.get("accent_follow", True) else ""),
         "  ·  ".join(x for x in (f"animations {status.get('anim') or conf.get('anim', '?')}",
-                                 f"window glass {conf.get('glass')} %" if conf.get("glass") else "",
+                                 f"window glass {conf.get('glass')}%" if conf.get("glass") else "",
                                  f"screen filter {status['filter']}" if status.get("filter") else "no screen filter")
                      if x)], icon=ICON["theme"])]
     # load() lays the user's own faces (the Fonts page) over the theme's and

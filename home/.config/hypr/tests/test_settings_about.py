@@ -189,7 +189,7 @@ class Storage(unittest.TestCase):
             line = si.fs_line({"name": "nvme0n1p3", "size": 2 * 10 ** 12, "fstype": "btrfs", "label": "fedora",
                                "mountpoints": ["/home", "/"]}, 0)
         self.assertIn("btrfs “fedora”  on /, /home", line)
-        self.assertIn("(25 %)", line)
+        self.assertIn("(25%)", line)
         self.assertIn("LVM physical volume (no active volume)",
                       si.fs_line({"name": "sda", "size": 1, "fstype": "LVM2_member"}, 0))
         self.assertIn("locked", si.fs_line({"name": "sdb1", "size": 1, "fstype": "crypto_LUKS"}, 1))

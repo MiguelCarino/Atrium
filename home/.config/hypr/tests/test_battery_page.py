@@ -280,7 +280,7 @@ class Launcher(Tree):
             self.assertIn(name, table)
             self.assertIn("sh", table[name][:1])
         self.assertIn("battery-saver.py", " ".join(table["Battery saver: on"]))
-        self.assertIn("charge-limit.py", " ".join(table["Charge limit: 80 %"]))
+        self.assertIn("charge-limit.py", " ".join(table["Charge limit: 80%"]))
 
     def test_settings_item_on_a_laptop(self):
         self.laptop()
@@ -315,13 +315,13 @@ class Words(unittest.TestCase):
 
     def test_summary(self):
         title, sub = self.B.summary(self.BAT, False)
-        self.assertEqual(title, "64 %  ·  on battery")
+        self.assertEqual(title, "64%  ·  on battery")
         self.assertEqual(sub, "2 h 45 min left  ·  drawing 10.8 W")
         title, sub = self.B.summary(dict(self.BAT, status="Charging", minutes_to_full=40, watts=30.0), True)
         self.assertIn("charging", title)
         self.assertEqual(sub, "full in 40 min  ·  30.0 W going in")
         _, sub = self.B.summary(dict(self.BAT, capacity=80, status="Not charging"), True, limit=80)
-        self.assertIn("held at the 80 % charge limit", sub)
+        self.assertIn("held at the 80% charge limit", sub)
         title, _ = self.B.summary(dict(self.BAT, capacity=100, status="Full"), True)
         self.assertIn("full", title)
         _, sub = self.B.summary(dict(self.BAT, minutes_left=None, watts=None), False)
@@ -330,7 +330,7 @@ class Words(unittest.TestCase):
 
     def test_health(self):
         title, sub = self.B.health_text(self.BAT)
-        self.assertEqual(title, "Health 57 %")
+        self.assertEqual(title, "Health 57%")
         self.assertIn("255 charge cycles", sub)
         self.assertIn("worn", sub)
         self.assertNotIn("worn", self.B.health_text(dict(self.BAT, health_pct=95))[1])
@@ -339,7 +339,7 @@ class Words(unittest.TestCase):
     def test_saver_text(self):
         settings = dict(ps.DEFAULTS)
         self.assertEqual(self.B.saver_text({"active": False, "declined": []}, settings),
-                         "turns on by itself at 20 %")
+                         "turns on by itself at 20%")
         self.assertIn("off by you", self.B.saver_text({"active": False, "declined": ["auto"], "on_battery": True},
                                                       settings))
         on = self.B.saver_text({"active": True, "why": "auto", "since": 1700000000}, settings)
@@ -354,23 +354,23 @@ class Words(unittest.TestCase):
         self.assertEqual(self.B.toggled([20, 10, 5], 10), [20, 5])
         self.assertEqual(self.B.toggled([20, 5], 30), [30, 20, 5])
         self.assertEqual(self.B.toggled([], 5), [5])
-        self.assertIn("20 %, 10 %", self.B.warn_text([20, 10, 5], []))
-        self.assertIn("given this time: 20 %", self.B.warn_text([20, 10, 5], [20]))
+        self.assertIn("20%, 10%", self.B.warn_text([20, 10, 5], []))
+        self.assertIn("given this time: 20%", self.B.warn_text([20, 10, 5], [20]))
         self.assertIn("no warnings", self.B.warn_text([], []))
 
     def test_limit_text(self):
         sub, usable = self.B.limit_text({"supported": True, "installed": True, "limit": 100, "fixed": True,
                                          "choices": [60, 80, 100]})
         self.assertTrue(usable)
-        self.assertIn("only 60 %, 80 %, 100 %", sub)
-        self.assertIn("80 % spares it", sub)
+        self.assertIn("only 60%, 80%, 100%", sub)
+        self.assertIn("80% spares it", sub)
         sub, usable = self.B.limit_text({"supported": True, "installed": False, "limit": 100, "choices": []})
         self.assertFalse(usable)
         self.assertIn("system part", sub)
         self.assertEqual(self.B.limit_text({"supported": False}), ("this battery cannot stop charging short of full",
                                                                    False))
         self.assertFalse(self.B.limit_text(None)[1])
-        self.assertEqual(self.B.limit_caption(100), "100 % (full)")
+        self.assertEqual(self.B.limit_caption(100), "100% (full)")
 
     def test_early_text(self):
         early = {"battery_poll": False, "fast": ["SASMEX earthquake early warning (CIRES, official)"],
@@ -420,9 +420,9 @@ class Drawing(Tree):
     def test_drawn(self):
         page = self.page()
         page.show(self.data())
-        self.assertEqual(page.now_title.get_text(), "64 %  ·  on battery")
+        self.assertEqual(page.now_title.get_text(), "64%  ·  on battery")
         self.assertIn("10.8 W", page.now_sub.get_text())
-        self.assertEqual(page.health_title.get_text(), "Health 57 %")
+        self.assertEqual(page.health_title.get_text(), "Health 57%")
         self.assertFalse(page.saver.get_active())
         lit = {k for k, b in page.warn.buttons.items() if b.get_style_context().has_class("active")}
         self.assertEqual(lit, {"20", "10", "5"})
@@ -484,7 +484,7 @@ class Drawing(Tree):
         page.show(self.data())
         with mock.patch.object(page.widget, "get_mapped", lambda: True):
             self.assertTrue(page.tick())
-        self.assertTrue(page.now_title.get_text().startswith("33 %"))
+        self.assertTrue(page.now_title.get_text().startswith("33%"))
         self.assertFalse(page.tick())                               # not on screen: stops itself
         self.assertIsNone(page.ticking)
 

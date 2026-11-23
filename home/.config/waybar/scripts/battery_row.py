@@ -15,7 +15,7 @@ of full, the charge alone when full -- and, running down, the draw in watts
 ("9.1 W": what the laptop is spending now, the number that says whether
 closing that browser tab is worth it). Short, as the row shares a line of the
 card's grid; the tooltip has the long form.
-Class "charging", "full", "warning" (25 %) or "critical" (12 %) as the bar's
+Class "charging", "full", "warning" (25%) or "critical" (12%) as the bar's
 battery pill. With the battery saver on (battery-saver.py's state file,
 $XDG_RUNTIME_DIR/battery-saver.json: read, nothing started) a leaf leads the
 row and "saver" is a second class, so the theme can mark it, and the tooltip

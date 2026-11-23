@@ -103,7 +103,7 @@ def in_range(values, key, ranges):
 def line_values(st):
     """The vram_pct chips the card can reach: none above vram_usable_pct
     (the most "used" can show, % of the total: NVIDIA's driver keeps a
-    reserve, so a 24 GB card tops out near 98 %); all of them when status
+    reserve, so a 24 GB card tops out near 98%); all of them when status
     does not say."""
     usable = st.get("vram_usable_pct") or 100
     return [n for n in VRAM_FULL if n <= usable]
@@ -304,15 +304,15 @@ class Page:
         try:
             for key, *_ in SWITCHES:
                 put(self.switches[key], conf[key])
-            self.ram_chips.set([(str(n), f"{n} %") for n in sorted(set(RAM_FREE) | {int(conf["ram_free_pct"])})],
+            self.ram_chips.set([(str(n), f"{n}%") for n in sorted(set(RAM_FREE) | {int(conf["ram_free_pct"])})],
                                str(int(conf["ram_free_pct"])))
-            self.vram_chips.set([(str(n), f"{n} %") for n in sorted(set(line_values(st)) | {int(conf["vram_pct"])})],
+            self.vram_chips.set([(str(n), f"{n}%") for n in sorted(set(line_values(st)) | {int(conf["vram_pct"])})],
                                 str(int(conf["vram_pct"])))
             ranges = st.get("ranges")
             if "managed_grace_s" in conf:      # an older railguard.py has neither
                 self.grace_chips.set(*chips_for(GRACE_S, "managed_grace_s", conf, ranges, " s"))
             if "vram_hard_pct" in conf:
-                self.hard_chips.set(*chips_for(VRAM_HARD, "vram_hard_pct", conf, ranges, " %"))
+                self.hard_chips.set(*chips_for(VRAM_HARD, "vram_hard_pct", conf, ranges, "%"))
             for key, chips in self.limit_chips.items():
                 chips.set([(str(n), f"{n} GB") for n in sorted(set(chips.values) | {int(conf[key])})],
                           str(int(conf[key])))

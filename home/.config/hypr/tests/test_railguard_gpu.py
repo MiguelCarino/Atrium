@@ -129,7 +129,7 @@ LMS_SCOPE = USER + "/app.slice/cerberus-lmstudio.scope"     # Cerberus' fallback
 SESSION = USER + "/cerberus-sessions.slice/run-s1-c1.scope"
 APP = USER + "/app.slice/app-python.scope"
 AGENT = USER + "/agents.slice/run-p1-i1.scope"
-FULL, CLEAR, HARD = 23500, 22000, 23900       # of 24000: 97.9 %, 91.7 %, 99.6 %
+FULL, CLEAR, HARD = 23500, 22000, 23900       # of 24000: 97.9%, 91.7%, 99.6%
 
 
 def at(pid, name, cgroup, weight=1.0, game=False):
@@ -300,7 +300,7 @@ class VramEpisode(unittest.TestCase):
 
     def test_the_hard_line_counts_against_what_used_can_reach(self):
         # the RTX 4090: 24564 MiB, 455 kept by the driver, so "used" tops out
-        # at 24109 (98.1 % of the total). 99.5 % of that is 23988: reachable.
+        # at 24109 (98.1% of the total). 99.5% of that is 23988: reachable.
         card = {"vram_total": 24564, "vram_reserved": 455}
         for _ in range(4):
             self.sample(24000, {10: 18000}, **card)
@@ -309,7 +309,7 @@ class VramEpisode(unittest.TestCase):
         self.assertIsNone(self.pressure())
 
     def test_without_a_reserve_the_same_reading_is_asked(self):
-        # an old driver ("used" counts the reserve): 24000 of 24564 is 97.7 %, asked first
+        # an old driver ("used" counts the reserve): 24000 of 24564 is 97.7%, asked first
         for _ in range(4):
             self.sample(24000, {10: 18000}, vram_total=24564)
         self.kill.assert_not_called()
@@ -325,7 +325,7 @@ class VramEpisode(unittest.TestCase):
     def test_growth_that_took_the_card_over_counts(self):
         # a busy managed model steady at 2 GB; a hog that grew to the line
         # before it crossed (readings under the line, within 10 points)
-        for used, grown in ((21000, 19000), (22000, 20000), (23000, 21000)):   # 87.5 .. 95.8 %
+        for used, grown in ((21000, 19000), (22000, 20000), (23000, 21000)):   # 87.5 .. 95.8%
             self.sample(used, {10: 2000, 11: grown})
         for _ in range(4):
             self.sample(FULL, {10: 2000, 11: 22500})

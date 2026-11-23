@@ -91,10 +91,10 @@ SETTINGS ($XDG_STATE_HOME/hypr/tts.conf, key=value; Settings > Speech):
     enabled         on | off (on)   the master switch
     voice_es, voice_en   an installed voice of that language
     language        auto | es | en  (auto) when a caller does not say
-    rate            50..200 %  (100)    speed
-    volume          10..100 %  (80)
+    rate            50..200%  (100)    speed
+    volume          10..100%  (80)
     duck            off | lower | pause  (lower)
-    duck_level      0..80 %   (25)  other sound while it speaks (lower)
+    duck_level      0..80%   (25)  other sound while it speaks (lower)
     quiet           on | off (on)   silent in Do Not Disturb and quiet hours
     max_chars       100..3000 (800) longer text is cut at a sentence end
     speak_brief     on | off (off)  the morning brief, read aloud
@@ -908,7 +908,7 @@ def main(argv):
             s = data["settings"]
             print(f"speech {s['enabled']}; {'ready' if data['ready'] else 'not installed'}; "
                   f"{'speaking' if data['speaking'] else 'quiet'}; queued {data['queued']}")
-            print(f"voices: es {s['voice_es']}, en {s['voice_en']}; rate {s['rate']} %, volume {s['volume']} %, "
+            print(f"voices: es {s['voice_es']}, en {s['voice_en']}; rate {s['rate']}%, volume {s['volume']}%, "
                   f"duck {s['duck']}")
             print(f"brief {s['speak_brief']}, commands {s['speak_commands']}; now: "
                   f"{data['blocked'] or 'may speak'}")

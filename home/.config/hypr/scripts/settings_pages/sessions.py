@@ -21,10 +21,10 @@ from .common import *  # noqa: F401,F403  (the shared helpers and paths)
 import os  # noqa: E402
 import time  # noqa: E402
 
-PAGE = {"id": "sessions", "title": "Workspaces", "icon": "", "group": "Apps", "order": 15, "tab": "Sessions",
+PAGE = {"id": "sessions", "title": "Sessions", "icon": "", "group": "Apps", "order": 15, "tab": "Sessions",
         "keywords": ["session", "sesion", "restore windows", "save windows", "where was i", "last session",
                      "pick up where you left off", "reopen", "closed window", "undo close", "layout",
-                     "workspaces", "autosave", "after login", "reboot", "logout"]}
+                     "autosave", "after login", "reboot", "logout"]}
 
 SESSIONS = os.path.join(HYPR, "sessions.py")
 CLOSED = os.path.join(HYPR, "closed-windows.py")

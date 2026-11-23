@@ -91,7 +91,7 @@ def run(*cmd, timeout=30):
 def percent(used, avail):
     """How full, the way df counts it: used out of what you can use (btrfs
     and ext4 hold some space back, so size alone would read too low), rounded
-    up so 96.1 % never shows as 96."""
+    up so 96.1% never shows as 96."""
     total = (used or 0) + (avail or 0)
     return math.ceil(100 * used / total) if total else 0
 

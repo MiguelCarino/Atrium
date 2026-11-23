@@ -216,7 +216,7 @@ class Page:
         w.pack_start(grid, False, False, 0)
         self.chips["sound"] = make_chips(lambda k: self.set("sound", k))
         w.pack_start(self.chips["sound"].widget, False, False, 0)
-        self.volume = Slider("volume", "Volume of every timer sound", 5, 100, 5, " %",
+        self.volume = Slider("volume", "Volume of every timer sound", 5, 100, 5, "%",
                              lambda _k, v: self.set("volume", str(int(v))))
         self.volume.widget.set_margin_start(36)
         w.pack_start(self.volume.widget, False, False, 0)

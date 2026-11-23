@@ -67,11 +67,11 @@ def fs_sub(fs):
 
 
 def full_warning(filesystems):
-    """One line naming every disk at 90 % or more, or ""."""
+    """One line naming every disk at 90% or more, or ""."""
     full = [f for f in filesystems if f["level"] == "critical"]
     if not full:
         return ""
-    names = ", ".join(f"{' and '.join(f['targets'])} ({f['percent']} %, {human(f['avail'])} left)" for f in full)
+    names = ", ".join(f"{' and '.join(f['targets'])} ({f['percent']}%, {human(f['avail'])} left)" for f in full)
     return f"!  Nearly full: {names}. Empty its trash below or move something off it."
 
 
@@ -373,7 +373,7 @@ class Page:
         if warn:
             self.disks.pack_start(wrapped(warn), False, False, 0)
         for fs in status["filesystems"]:
-            value = dp.label(f"{fs['percent']} %", "ctl-value")
+            value = dp.label(f"{fs['percent']}%", "ctl-value")
             grid, _ = row("\uf0a0" if fs["level"] != "critical" else "\uf071", fs_title(fs), fs_sub(fs), value)
             grid.attach(bar(fs["percent"], fs["level"]), 1, 2, 2, 1)
             grid.set_tooltip_text(f"{fs['fstype']} on {os.path.basename(fs['device'])}")

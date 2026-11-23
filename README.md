@@ -48,7 +48,7 @@ What works less well without some of it:
 On a laptop, Settings > Battery has the charge, health and draw, the battery
 saver (power-saver profile, no blur, shadows or animations, still wallpaper;
 SUPER+SHIFT+B, or by itself when low or unplugged), the low-battery warnings
-and a charge limit (60-100 %, where the firmware has the switch; its root side
+and a charge limit (60-100%, where the firmware has the switch; its root side
 is `system/charge-limit/install.sh`, which `install.sh` runs). The brightness
 keys and the idle dim move the built-in panel's real backlight, a first
 install gets idle timings that dim, lock, blank and sleep, and the

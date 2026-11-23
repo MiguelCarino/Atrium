@@ -176,7 +176,7 @@ class Page:
         self.style_sub.set_line_wrap(True)
         self.style_sub.set_xalign(0)
         w.pack_start(self.style_sub, False, False, 0)
-        self.dim = Slider("dim_pct", "Dimmed windows show at", 20, 90, 5, " %", self.set)
+        self.dim = Slider("dim_pct", "Dimmed windows show at", 20, 90, 5, "%", self.set)
         w.pack_start(self.dim.widget, False, False, 0)
         self.delay = Slider("delay_s", "\"Open it\" unlocks after", 3, 30, 1, " s", self.set)
         w.pack_start(self.delay.widget, False, False, 0)

@@ -282,7 +282,7 @@ def hill_land(canvas, W, H, k, short, rng, crest, horizon_col, grass, highlight,
     slope = np.gradient(crest(xx).astype(np.float32))       # px per px: > 0 falling to the right
     face = np.clip(-slope * 8, -1, 1)[None, :] * (1 - depth) * 0.06
     land *= (1 + face)[..., None]
-    # Grass: fine value noise stretched along the ground, +-3 %, and a broad
+    # Grass: fine value noise stretched along the ground, +-3%, and a broad
     # fBm so the field rolls in light and shade instead of lying flat.
     fine = value_noise(W, H, 5 * k, 2 * k, rng) * 0.5 + value_noise(W, H, 2.5 * k, 1.2 * k, rng) * 0.5
     broad = fbm(W, H, 260 * k, rng, 3, aspect=2.5)

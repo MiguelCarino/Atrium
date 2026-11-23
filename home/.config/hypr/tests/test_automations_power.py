@@ -58,7 +58,7 @@ class Laptop:
 
 class Checking(unittest.TestCase):
     def test_below_is_a_percent_kept_as_a_number(self):
-        for given in (20, "20", " 20 % ", "20%"):
+        for given in (20, "20", " 20% ", "20%"):
             self.assertEqual(tidy(rule(below=given))["when"], {"event": "battery-low", "below": 20}, given)
         self.assertEqual(tidy(rule(below=100))["when"]["below"], 100)
 
@@ -170,7 +170,7 @@ class OncePerDischarge(unittest.TestCase):
         self.assertEqual(self.emit("battery-low", percent=10), [])
 
     def test_the_lowest_of_several_fires_every_level(self):
-        # Resume at 4 %: power-watch sends only battery-low 5 for 20, 10 and 5.
+        # Resume at 4%: power-watch sends only battery-low 5 for 20, 10 and 5.
         self.engine.set_rules([tidy(rule("at20", below=20)), tidy(rule("at5", below=5)),
                                tidy(rule("each"))])
         self.assertEqual(self.emit("battery-low", percent=5), ["at20", "at5", "each"])

@@ -32,7 +32,7 @@ MODES = [("off", "Off"), ("learn", "Learn only"), ("on", "Learn and place")]
 MODE_TEXT = {
     "off": "Off  ·  what was learned is kept",
     "learn": "Learning where you put apps; nothing is moved yet",
-    "on": "New windows go to their usual place ({n}+ times, {conf} %)",
+    "on": "New windows go to their usual place ({n}+ times, {conf}%)",
 }
 EVIDENCE = [("2", "2"), ("3", "3"), ("5", "5"), ("8", "8"), ("12", "12")]
 ICON_GRID, ICON_LOCK, ICON_PAIR, ICON_EYE = "", "", "", ""
@@ -40,10 +40,10 @@ ICON_GRID, ICON_LOCK, ICON_PAIR, ICON_EYE = "", "", "", ""
 
 # -- pure helpers (tests/test_settings_layout.py) ------------------------------------------
 def app_sub(app, evidence):
-    """"workspace 5 (DP-1) · left side  ·  7 times, 88 %  ·  undone once  ·  used when it opens"."""
+    """"workspace 5 (DP-1) · left side  ·  7 times, 88%  ·  undone once  ·  used when it opens"."""
     best = app["places"][0]
     parts = [best["words"], f"{best['count']} time{'s' * (best['count'] != 1)}, "
-                            f"{round(best['confidence'] * 100)} %"]
+                            f"{round(best['confidence'] * 100)}%"]
     if best.get("against"):
         parts.append("undone " + ("once" if best["against"] == 1 else f"{best['against']} times"))
     if app.get("locked"):

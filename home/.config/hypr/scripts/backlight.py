@@ -10,10 +10,10 @@ library only, no GTK), the CLI is only there to look.
 
 Why it exists: screen-color.py's brightness is a colour matrix. On an
 external monitor that is all there is (its own backlight sits behind DDC,
-a different story), but on a laptop's eDP panel a matrix at 40 % still has
-the backlight burning at 100 % -- the picture is darker and the battery
+a different story), but on a laptop's eDP panel a matrix at 40% still has
+the backlight burning at 100% -- the picture is darker and the battery
 drains just the same. A panel with a kernel backlight is driven through it
-instead, and its matrix brightness stays at 100 %.
+instead, and its matrix brightness stays at 100%.
 
 Which screen has which backlight. /sys/class/backlight/<dev>/device is a
 link; for the GPU's own backlight (amdgpu_bl1, intel_backlight, ...) it
@@ -61,10 +61,10 @@ read-modify-write of one sysfs value, so locked() -- an flock on
 $XDG_RUNTIME_DIR/backlight.lock -- lets one at a time through. It is not
 reentrant (flock is per open file): take it once, at the command's top.
 
-The scale. The rest of the desktop speaks screen-color's 20-100 %: 20 is
-its floor (below that a matrix leaves an unreadable screen). Here 20 % is
+The scale. The rest of the desktop speaks screen-color's 20-100%: 20 is
+its floor (below that a matrix leaves an unreadable screen). Here 20% is
 the backlight's lowest useful level, MIN_FRACTION of its maximum and never
-0 (on many panels 0 is fully off, which is not "dim"), and 100 % is the
+0 (on many panels 0 is fully off, which is not "dim"), and 100% is the
 maximum. In between the curve is a square (GAMMA): the eye sees light
 roughly as its square root, so a straight line would spend the top half of
 the keys on changes nobody notices and jump at the bottom. It also makes a
@@ -82,7 +82,7 @@ simply what it reads now. `actual_brightness` is NOT trusted for a GPU's
 own ("raw") backlight: on amdgpu it is the hardware's report after ABM
 (adaptive backlight, panel_power_savings) has taken its cut, and tuned's
 balanced-battery and powersave profiles turn ABM on -- so on battery it
-reads 10-30 % low, and a brightness-up key stepping from it would land at
+reads 10-30% low, and a brightness-up key stepping from it would land at
 or below where `brightness` already is: "up" that dims. Only a "firmware"
 backlight (acpi_video's _BQC) has an actual_brightness that means "the
 firmware moved it behind the kernel's back", and only there does it win,
@@ -105,7 +105,7 @@ INTERNAL = ("eDP", "LVDS", "DSI")           # connector kinds that are a built-i
 TYPE_RANK = {"firmware": 0, "platform": 1, "raw": 2}
 
 FLOOR = 20                  # screen-color.py's lowest brightness, here the backlight's lowest level
-MIN_FRACTION = 0.01         # ... which is 1 % of the raw range (and at least 1)
+MIN_FRACTION = 0.01         # ... which is 1% of the raw range (and at least 1)
 GAMMA = 2.0                 # perceptual curve between FLOOR and 100
 ACTUAL_SLACK = 0.03         # a firmware backlight's actual_brightness this far off: the firmware moved it
 RETRY_S = 60                # a device no method could write is tried again after this long
@@ -238,7 +238,7 @@ def min_raw(top):
 
 
 def to_raw(percent, top):
-    """screen-color's 20-100 % -> a raw level in [min_raw, top]."""
+    """screen-color's 20-100% -> a raw level in [min_raw, top]."""
     percent = max(FLOOR, min(100, percent))
     t = (percent - FLOOR) / (100 - FLOOR)
     value = round(top * (MIN_FRACTION + (1 - MIN_FRACTION) * t ** GAMMA))
@@ -246,7 +246,7 @@ def to_raw(percent, top):
 
 
 def to_percent(value, top):
-    """A raw level -> 20-100 %; anything at or below the floor reads 20."""
+    """A raw level -> 20-100%; anything at or below the floor reads 20."""
     if not top:
         return 100
     frac = max(0.0, min(1.0, value / top))
@@ -263,7 +263,7 @@ def stepped(current, top, target_percent, step):
     """The raw level for a change to target_percent from raw `current`.
     A relative step (step != 0) always moves at least one raw unit the way
     it was asked: with a coarse backlight (acpi_video's 10 or 15 levels) a
-    5 % step can round back to where it started, and the key would do
+    5% step can round back to where it started, and the key would do
     nothing. Nor does it ever move the other way: a level below the floor
     (0 or 1, set by the firmware or another tool) stays where it is on a
     down key instead of being lifted to min_raw, and a level the curve

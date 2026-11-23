@@ -285,7 +285,7 @@ def undone(placed, before, after):
 
 
 def place_words(key, place=None):
-    """"workspace 3 · left side", "workspace 5 · floating, top-right, 40 × 50 %"."""
+    """"workspace 3 · left side", "workspace 5 · floating, top-right, 40 × 50%"."""
     ws, floating, side = split_key(key)
     where = f"workspace {ws}" if re.fullmatch(r"-?\d+", ws) else f"workspace “{ws}”"
     mon = (place or {}).get("monitor")
@@ -293,7 +293,7 @@ def place_words(key, place=None):
     if not floating:
         return f"{where} · {SIDE_WORDS.get(side, side)}"
     size = (place or {}).get("size")
-    dims = f", {round(size[0] * 100)} × {round(size[1] * 100)} %" if size else ""
+    dims = f", {round(size[0] * 100)} × {round(size[1] * 100)}%" if size else ""
     return f"{where} · floating, {side}{dims}"
 
 
@@ -377,7 +377,7 @@ def decision(app, evidence):
         return locked, (app.get("placements") or {}).get(locked, {}), "locked"
     for key, p, conf in ranked(app)[:1]:
         if p.get("count", 0) >= evidence and conf >= MIN_CONF:
-            return key, p, f"{p['count']} times, {round(conf * 100)} %"
+            return key, p, f"{p['count']} times, {round(conf * 100)}%"
     return None
 
 
@@ -830,7 +830,7 @@ def human(data):
         best = a["places"][0]
         mark = "LOCK" if a["locked"] else "use " if a["applies"] else "    "
         lines.append(f"{mark} {a['class']:<32} {best['words']}  ({best['count']}x, "
-                     f"{round(best['confidence'] * 100)} %, {best['against']} against)")
+                     f"{round(best['confidence'] * 100)}%, {best['against']} against)")
     for p in data["pairs"]:
         lines.append(f"pair {p['a']} + {p['b']}: {p['count']}x {p['sides']}")
     return "\n".join(lines)

@@ -15,7 +15,7 @@ every page does (common.py):
     charge-limit@N.service; no password). Without that root side installed
     the chips are greyed out and the page says how to install it, once:
     `sudo ./system/charge-limit/install.sh` from the Atrium folder. On an
-    ASUS the firmware takes only 60 / 80 / 100 % (charge-limit.py "fixed"),
+    ASUS the firmware takes only 60 / 80 / 100% (charge-limit.py "fixed"),
     and the page offers only those;
   * emergency-alerts.py set battery_poll -- shown only when an early-warning
     source that polls every few seconds is on (SASMEX, NAAD, P2PQuake): the
@@ -47,7 +47,7 @@ import power_state  # noqa: E402  (the live summary: sysfs reads, no fork)
 PAGE = {"id": "battery", "title": "Battery", "icon": "", "group": "System", "order": 20, "parent": "power", "tab": "Battery",
         "needs": "battery",
         "keywords": ["battery saver", "saver", "low battery", "low power", "charge", "charging", "charge limit",
-                     "stop charging", "charge threshold", "80 %", "health", "battery health", "wear",
+                     "stop charging", "charge threshold", "80%", "health", "battery health", "wear",
                      "capacity", "cycles", "cycle count", "watts", "power draw", "time left",
                      "battery warning", "critical battery", "laptop", "batería",
                      "ahorro de batería", "carga"]}
@@ -83,11 +83,11 @@ def glyph(bat):
 
 def summary(bat, plugged, limit=None):
     """(title, sub) of the charge row. LIMIT: the charge limit in use, so a
-    battery held at 80 % on the charger says why it is not charging."""
+    battery held at 80% on the charger says why it is not charging."""
     if not bat:
         return "No battery", "this machine reports none"
     pct, status, watts = bat.get("capacity"), bat.get("status"), bat.get("watts")
-    title = f"{pct} %" if pct is not None else "Battery"
+    title = f"{pct}%" if pct is not None else "Battery"
     bits = []
     if status == "Discharging" and plugged is not True:
         title += "  ·  on battery"
@@ -108,7 +108,7 @@ def summary(bat, plugged, limit=None):
     else:
         title += "  ·  plugged in"
         if limit and limit < 100 and pct is not None and pct >= limit - 2:
-            bits.append(f"held at the {limit} % charge limit")
+            bits.append(f"held at the {limit}% charge limit")
         else:
             bits.append("not charging")
     return title, "  ·  ".join(bits)
@@ -119,10 +119,10 @@ def health_text(bat):
     if not bat or (bat.get("health_pct") is None and bat.get("cycles") is None):
         return None
     health, cycles = bat.get("health_pct"), bat.get("cycles")
-    title = f"Health {health} %" if health is not None else "Health"
+    title = f"Health {health}%" if health is not None else "Health"
     bits = []
     if health is not None:
-        bits.append(f"holds {health} % of what it did new")
+        bits.append(f"holds {health}% of what it did new")
     if cycles is not None:
         bits.append(f"{cycles} charge cycle{'s' if cycles != 1 else ''}")
     if health is not None and health < WORN_PCT:
@@ -146,7 +146,7 @@ def saver_text(saver, settings):
         bits.append("off by you: it stays off until the charger is plugged in")
     auto_at = (settings or {}).get("saver_auto_at")
     if auto_at:
-        bits.append(f"turns on by itself at {auto_at} %")
+        bits.append(f"turns on by itself at {auto_at}%")
     if (settings or {}).get("saver_on_unplug"):
         bits.append("and when unplugged" if auto_at else "turns on by itself when unplugged")
     return "  ·  ".join(bits) or "off  ·  only when you turn it on"
@@ -155,10 +155,10 @@ def saver_text(saver, settings):
 def warn_text(warn_at, warned):
     if not warn_at:
         return "no warnings: the battery can run flat without a word"
-    parts = ", ".join(f"{p} %" for p in warn_at)
+    parts = ", ".join(f"{p}%" for p in warn_at)
     text = f"a notification at {parts}; the last one critical"
     if warned:
-        text += f"  ·  given this time: {', '.join(f'{p} %' for p in warned)}"
+        text += f"  ·  given this time: {', '.join(f'{p}%' for p in warned)}"
     return text
 
 
@@ -170,7 +170,7 @@ def toggled(warn_at, pct):
 
 
 def limit_caption(n):
-    return "100 % (full)" if n == 100 else f"{n} %"
+    return "100% (full)" if n == 100 else f"{n}%"
 
 
 def limit_text(charge):
@@ -182,12 +182,12 @@ def limit_text(charge):
     limit = charge.get("limit")
     bits = [f"now {limit_caption(limit)}" if limit else "now: unknown"]
     if charge.get("fixed"):
-        bits.append("this firmware takes only " + ", ".join(f"{c} %" for c in charge.get("choices") or []))
+        bits.append("this firmware takes only " + ", ".join(f"{c}%" for c in charge.get("choices") or []))
     if not charge.get("installed"):
         bits.append("needs the system part first (below)")
         return "  ·  ".join(bits), False
     if limit == 100:
-        bits.append("a battery kept full on the charger wears fastest; 80 % spares it")
+        bits.append("a battery kept full on the charger wears fastest; 80% spares it")
     return "  ·  ".join(bits), True
 
 
@@ -267,7 +267,7 @@ class Page:
         self.warn = self.make_chips(self.pick_warning)
         w.pack_start(self.warn.widget, False, False, 0)
         self.warn_links = links_row(link("None", lambda: self.set("warn_at", "none")),
-                                    link("20, 10 and 5 %", lambda: self.set("warn_at", "20,10,5")))
+                                    link("20, 10 and 5%", lambda: self.set("warn_at", "20,10,5")))
         w.pack_start(self.warn_links, False, False, 0)
         self.watch_note = dp.label("", "ctl-sub")
         self.watch_note.set_line_wrap(True)
@@ -430,14 +430,14 @@ class Page:
         self.saver.set_state(active)
         self.saver.set_active(active)
         self.saver_sub.set_text(saver_text(saver, settings))
-        self.auto.set([(str(p), "Never" if not p else f"{p} %") for p in data["choices"]["saver_auto_at"]],
+        self.auto.set([(str(p), "Never" if not p else f"{p}%") for p in data["choices"]["saver_auto_at"]],
                       str(settings["saver_auto_at"]))
-        self.auto_sub.set_text(f"on battery, at {settings['saver_auto_at']} % or below"
+        self.auto_sub.set_text(f"on battery, at {settings['saver_auto_at']}% or below"
                                if settings["saver_auto_at"] else "never: only by hand or when unplugged")
         self.unplug.set_state(settings["saver_on_unplug"])
         self.unplug.set_active(settings["saver_on_unplug"])
 
-        self.warn.set([(str(p), f"{p} %") for p in data["choices"]["warn_at"]], None)
+        self.warn.set([(str(p), f"{p}%") for p in data["choices"]["warn_at"]], None)
         self.light(self.warn, {str(p) for p in settings["warn_at"]})
         self.warn_sub.set_text(warn_text(settings["warn_at"], data.get("warned")))
         if not data.get("watcher"):
@@ -477,7 +477,7 @@ class Page:
                 "The warnings and the saver's automatic switch come from power-watch.service, which "
                 "sleeps until the kernel says the power changed."]
         if charge and charge.get("saved") is not None:
-            more.append(f"The root side writes {charge['saved']} % again at every boot and resume "
+            more.append(f"The root side writes {charge['saved']}% again at every boot and resume "
                         "(charge-limit.service).")
         if saver and saver.get("gamemode"):
             more.append("Gamemode is on: while it is, the game keeps its own look.")

@@ -47,7 +47,7 @@ and systemd-backlight even carries it over a reboot.
 The backlight (backlight.py has the details: which screen, the curve, how
 it is written without root). On a screen with a kernel backlight -- a
 laptop's eDP panel -- "brightness" is the backlight and its matrix keeps
-brightness 100 %: a matrix only darkens the picture, the backlight behind it
+brightness 100%: a matrix only darkens the picture, the backlight behind it
 is what costs power. So for that screen brightness is never stored here;
 it is read back from sysfs each time, and the Fn keys, another tool or the
 firmware moving it are simply what it is now. Its warmth, saturation and
@@ -55,7 +55,7 @@ gains stay in the matrix, as on every other screen. The commands write the
 backlight themselves (the daemon only holds matrices), so brightness keeps
 working while the daemon is down. "all" moves the backlight and the
 software default alike; reset leaves the backlight alone (it resets the
-colour, and a reset to 100 % would be a blinding and battery-costly
+colour, and a reset to 100% would be a blinding and battery-costly
 surprise).
 
 The idle dim on such a screen turns the backlight down too: `dim N` keeps
@@ -403,7 +403,7 @@ def migrate(data, lit=None):
     for name in todo:
         level = settings_for(data, name)["brightness"]
         if level != 100 and backlight.set_percent(lit[name], level) is None:
-            print(f"screen-color: could not move {name}'s brightness ({level} %) to its backlight "
+            print(f"screen-color: could not move {name}'s brightness ({level}%) to its backlight "
                   f"({lit[name]}); it stays in software for now", file=sys.stderr)
             continue
         own = data["screens"].get(name)
@@ -572,7 +572,7 @@ def recover_dim():
 
 
 def set_dim(value):
-    """`dim off` (or 100) removes the dim; `dim 40` shows every screen at 40 %
+    """`dim off` (or 100) removes the dim; `dim 40` shows every screen at 40%
     of its own brightness. Only pokes the daemon when something changed, so
     hypridle's on-resume `dim off` after every idle stretch costs nothing."""
     before = dim_factor()

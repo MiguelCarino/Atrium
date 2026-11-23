@@ -67,7 +67,7 @@ class Placement(unittest.TestCase):
 
     def test_words(self):
         self.assertEqual(SL.place_words("3|tile|left", {"monitor": "DP-1"}), "workspace 3 (DP-1) · left side")
-        self.assertIn("40 × 50 %", SL.place_words("5|float|top-right", {"size": [0.4, 0.5]}))
+        self.assertIn("40 × 50%", SL.place_words("5|float|top-right", {"size": [0.4, 0.5]}))
         self.assertEqual(SL.split_key("bad"), ("bad", False, ""))
 
 
@@ -93,9 +93,9 @@ class Votes(unittest.TestCase):
         SL.vote(data, "code", d5)
         self.assertEqual(SL.decision(app, 3)[0], "5|tile|left")
         SL.vote(data, "code", d2)
-        SL.vote(data, "code", d2)                        # 3 of 5 = 60 %: still
+        SL.vote(data, "code", d2)                        # 3 of 5 = 60%: still
         self.assertEqual(SL.decision(app, 3)[0], "5|tile|left")
-        SL.vote_against(data, "code", "5|tile|left")     # 3 of 6 = 50 %: no more
+        SL.vote_against(data, "code", "5|tile|left")     # 3 of 6 = 50%: no more
         self.assertIsNone(SL.decision(app, 3))
         app["locked"] = "2|tile|left"
         self.assertEqual(SL.decision(app, 3)[2], "locked")
@@ -261,7 +261,7 @@ class Lua(unittest.TestCase):
                            MONS, win("0xabc", "calc"), follow=False)
         self.assertIn('hl.get_window("address:0xabc")', lua)
         self.assertIn('action = "enable"', lua)
-        self.assertIn("x = 860, y = 702", lua)            # 25 % of 3440, 50 % of 1404
+        self.assertIn("x = 860, y = 702", lua)            # 25% of 3440, 50% of 1404
         self.assertNotIn("workspace =", lua)              # already on 1
 
     def test_locked_float_never_seen_gets_a_default_size(self):
@@ -341,7 +341,7 @@ class PageWords(unittest.TestCase):
         app["applies"] = "2|tile|left"
         app["places"][0].update(count=5, against=2, confidence=0.71)
         text = self.page.app_sub(app, 3)
-        self.assertIn("5 times, 71 %", text)
+        self.assertIn("5 times, 71%", text)
         self.assertIn("undone 2 times", text)
         self.assertIn("used when it opens", text)
         app["locked"] = "2|tile|left"

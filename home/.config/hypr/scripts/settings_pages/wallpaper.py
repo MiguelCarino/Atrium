@@ -83,7 +83,7 @@ def interval_choices(current):
 
 
 def dim_caption(value):
-    return "As is" if value >= 1 else f"{round(value * 100)} %"
+    return "As is" if value >= 1 else f"{round(value * 100)}%"
 
 
 def screen_sub(name, info, matched):

@@ -1455,7 +1455,7 @@ def language_leaf(codes, index, method=""):
 def battery_text(capacity, status):
     """A battery's sysfs capacity (0-100, None: no battery) and status
     ("Charging", "Discharging", "Full", ...) -> (text, tooltip, class), as
-    the bar's battery module shows it: warning at 25 %, critical at 12 %
+    the bar's battery module shows it: warning at 25%, critical at 12%
     while it runs down; ("", "", "") without a battery."""
     if capacity is None:
         return "", "", ""

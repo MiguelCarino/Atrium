@@ -211,7 +211,7 @@ def properties(lim, cpus):
 def render_dropin(lim, cpus):
     """limits.conf's text for these limits on a machine with `cpus` threads."""
     ram = f"{lim['ram_limit_gb']} GB" if lim["ram_limit_gb"] else "no limit"
-    cpu = f"{lim['cpu_limit_pct']} % of all {cpus} threads" if lim["cpu_limit_pct"] else "no limit"
+    cpu = f"{lim['cpu_limit_pct']}% of all {cpus} threads" if lim["cpu_limit_pct"] else "no limit"
     lines = ["# Written by ~/.config/hypr/scripts/llm-limits.py from ~/.local/state/hypr/llm.json",
              "# (Settings > AI & models): edits here are overwritten the next time it applies.",
              f"# RAM {ram}, CPU {cpu}, low priority {'on' if lim['llm_low_priority'] else 'off'}.",
@@ -545,7 +545,7 @@ def gb(n):
 def status_lines(s):
     lim, mach = s["limits"], s["machine"]
     out = [f"limits: RAM {str(lim['ram_limit_gb']) + ' GB' if lim['ram_limit_gb'] else 'none'} of "
-           f"{mach['ram_gb']} GB, CPU {str(lim['cpu_limit_pct']) + ' %' if lim['cpu_limit_pct'] else 'none'} "
+           f"{mach['ram_gb']} GB, CPU {str(lim['cpu_limit_pct']) + '%' if lim['cpu_limit_pct'] else 'none'} "
            f"of {mach['cpus']} threads, low priority {'on' if lim['llm_low_priority'] else 'off'}"]
     if not s["unit"]:
         out.append(f"{UNIT} is not installed: LM Studio runs the old way, with no limits")
@@ -563,7 +563,7 @@ def status_lines(s):
             if use.get("peak"):
                 line += f", peak {gb(use['peak'])}"
         if use.get("cpu_pct") is not None:
-            line += f"; CPU {use['cpu_pct']:.0f} % of the machine"
+            line += f"; CPU {use['cpu_pct']:.0f}% of the machine"
         out.append(line)
     if s.get("oom_kills"):
         out.append(f"the RAM limit has ended {s['oom_kills']} process(es) since LM Studio started")

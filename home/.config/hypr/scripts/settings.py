@@ -38,7 +38,7 @@ a tab the same as a page:
               Windows            gaps, borders, blur | Layout, Picture-in-picture
               Bar & toolbox
     APPS      Default apps
-              Workspaces         sessions | Contexts, Focus
+              Sessions           saved windows | Contexts, Focus
               Timers & alarms
               AI & assistant     models | Voice typing, Spoken replies,
                                  Clipboard, Suggestions, Assistant, Daily brief

@@ -333,16 +333,16 @@ class SettingsPage(unittest.TestCase):
         items, cur = page.chips_for(page.GRACE_S, "managed_grace_s", conf, rg.RANGES, " s")
         self.assertEqual(cur, "20")
         self.assertEqual([k for k, _ in items], ["10", "20", "30", "60"])
-        items, cur = page.chips_for(page.VRAM_HARD + [70, 120], "vram_hard_pct", conf, rg.RANGES, " %")
+        items, cur = page.chips_for(page.VRAM_HARD + [70, 120], "vram_hard_pct", conf, rg.RANGES, "%")
         self.assertEqual(([k for k, _ in items], cur), (["98", "99", "99.5"], "99.5"))
         self.assertNotIn(100, page.VRAM_HARD)        # not one MiB free: the card never reports it
-        self.assertEqual(items[2][1], "99.5 %")
+        self.assertEqual(items[2][1], "99.5%")
         for key, values in (("managed_grace_s", page.GRACE_S), ("vram_hard_pct", page.VRAM_HARD)):
             lo, hi = rg.RANGES[key]
             self.assertTrue(all(lo <= v <= hi for v in values), key)
 
     def test_no_line_the_card_cannot_reach(self):
-        # a 24 GB NVIDIA card: used tops out at 98.1 % of the total
+        # a 24 GB NVIDIA card: used tops out at 98.1% of the total
         self.assertEqual(page.line_values({"vram_usable_pct": 98.1}), [90, 95, 97])
         self.assertEqual(page.line_values({}), page.VRAM_FULL)
 

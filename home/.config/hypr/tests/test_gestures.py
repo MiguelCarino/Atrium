@@ -315,7 +315,7 @@ class VisionTest(unittest.TestCase):
     def test_cpu_budget_lowers_fps(self):
         v = self.make(conf={"fps": 12, "cpu": 30})
         self.assertEqual(v.fps(), 12)
-        v.cost = 0.05                       # 50 ms a frame: 30 % allows 6 a second
+        v.cost = 0.05                       # 50 ms a frame: 30% allows 6 a second
         self.assertAlmostEqual(v.fps(), 6.0)
         v.cost = 1.0
         self.assertEqual(v.fps(), G.MIN_FPS)
@@ -521,7 +521,7 @@ class PageText(unittest.TestCase):
               "camera": True, "live": {"fps": 10, "cpu_ms": 12.3, "holding": ["thumbs_up", 0.5],
                                        "looking_at": "DP-2"}}
         text = self.page.status_text(on)
-        self.assertIn("holding thumbs up 50 %", text)
+        self.assertIn("holding thumbs up 50%", text)
         self.assertIn("looking at DP-2", text)
         self.assertIn("paused", self.page.status_text(dict(on, camera=False, why="paused")))
         broken = dict(on, live=dict(on["live"], error="the hand models did not load or run: x"))

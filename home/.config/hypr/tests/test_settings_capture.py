@@ -155,7 +155,7 @@ class PageHelpers(unittest.TestCase):
     def test_profile_sub(self):
         self.assertEqual(self.page.profile_sub({}), "empty profile")
         self.assertEqual(self.page.profile_sub({"monitor": "DP-1", "rates": {"DP-1": "144.0"}, "volume": 40}),
-                         "on DP-1  ·  DP-1 144 Hz  ·  volume 40 %")
+                         "on DP-1  ·  DP-1 144 Hz  ·  volume 40%")
 
     def test_forget_asks_first(self):
         """Forget only marks the profile; the command runs on "Yes, forget it"."""

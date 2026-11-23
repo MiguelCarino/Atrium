@@ -31,7 +31,7 @@ class TimerSettings(unittest.TestCase):
         self.assertEqual((v["snooze_min"], v["sound"], v["volume"], v["cal_lead_min"]), (5, "theme", 100, 10))
         self.assertEqual(timers.FOCUS_MIN, 25)
         self.assertEqual(timers.SNOOZE_S, 300)
-        self.assertEqual(timers.play_argv("x.oga"), ["pw-play", "x.oga"])        # no --volume at 100 %
+        self.assertEqual(timers.play_argv("x.oga"), ["pw-play", "x.oga"])        # no --volume at 100%
         self.assertEqual(timers.sounds_for("alarm.wav", None), ("alarm.wav", None))
         self.assertEqual(timers.cal_ahead_min(), 30)
 

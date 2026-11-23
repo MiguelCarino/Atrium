@@ -34,7 +34,7 @@ HOLD = [("500", "0.5 s"), ("800", "0.8 s"), ("1200", "1.2 s"), ("1600", "1.6 s")
 SWIPE = [("15", "Short"), ("25", "Normal"), ("35", "Long")]
 DWELL = [("500", "0.5 s"), ("1000", "1 s"), ("2000", "2 s"), ("3000", "3 s")]
 FPS = [("8", "8 a second"), ("10", "10"), ("12", "12"), ("15", "15")]
-CPU = [("15", "15 % of a core"), ("30", "30 %"), ("50", "50 %"), ("100", "a whole core")]
+CPU = [("15", "15% of a core"), ("30", "30%"), ("50", "50%"), ("100", "a whole core")]
 ICONS = {"swipe_left": "", "swipe_right": "", "open_palm": "", "thumbs_up": "",
          "thumbs_down": "", "victory": "", "fist": ""}
 
@@ -57,7 +57,7 @@ def status_text(data):
     bits = [f"{live.get('fps')} looks a second"]
     if sw.get("gestures"):
         hold = live.get("holding")
-        bits.append(f"holding {hold[0].replace('_', ' ')} {int(hold[1] * 100)} %" if hold else
+        bits.append(f"holding {hold[0].replace('_', ' ')} {int(hold[1] * 100)}%" if hold else
                     f"hand: {(live.get('hand') or 'none').replace('_', ' ')}")
     if sw.get("gaze"):
         bits.append(f"looking at {live.get('looking_at') or '-'}")
@@ -267,12 +267,12 @@ class Page:
             self.hold.set(HOLD if str(s["hold_ms"]) in dict(HOLD) else HOLD + [(str(s["hold_ms"]),
                           f"{s['hold_ms']} ms")], str(s["hold_ms"]))
             self.swipe.set(SWIPE if str(s["swipe"]) in dict(SWIPE) else SWIPE + [(str(s["swipe"]),
-                           f"{s['swipe']} %")], str(s["swipe"]))
+                           f"{s['swipe']}%")], str(s["swipe"]))
             self.dwell.set(DWELL if str(s["dwell_ms"]) in dict(DWELL) else DWELL + [(str(s["dwell_ms"]),
                            f"{s['dwell_ms']} ms")], str(s["dwell_ms"]))
             self.fps.set(FPS if str(s["fps"]) in dict(FPS) else FPS + [(str(s["fps"]), str(s["fps"]))],
                          str(s["fps"]))
-            self.cpu.set(CPU if str(s["cpu"]) in dict(CPU) else CPU + [(str(s["cpu"]), f"{s['cpu']} %")],
+            self.cpu.set(CPU if str(s["cpu"]) in dict(CPU) else CPU + [(str(s["cpu"]), f"{s['cpu']}%")],
                          str(s["cpu"]))
             monitors = data.get("monitors") or []
             for name in monitors:

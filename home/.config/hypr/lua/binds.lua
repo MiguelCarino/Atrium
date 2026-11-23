@@ -752,7 +752,7 @@ hl.bind(mainMod .. "+mouse:273", hl.dsp.window.resize(), { description = "Window
 -- holding a key down; a dial sends discrete events so it never applies there,
 -- but it does if these keys are also on a normal keyboard.
 -- Each one goes through scripts/osd.py, which changes the value (same wpctl
--- calls, same 5 % step and 100 % cap) and shows the on-screen pill.
+-- calls, same 5% step and 100% cap) and shows the on-screen pill.
 hl.bind("XF86AudioRaiseVolume",
     hl.dsp.exec_cmd("~/.config/hypr/scripts/osd.py vol up"),
     { locked = true, repeating = true, description = "Media: Volume up" })

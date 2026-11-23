@@ -91,7 +91,7 @@ M.SCANOUT = 1
 -- skips the compositor's colour conversion. On a screen in HDR (PQ) that
 -- conversion is what turns an SDR game or video into HDR; without it the
 -- SDR values are read as PQ and the picture looks like brightness and
--- contrast at 100 % (seen in games, 2026-11-17). So no scanout while any
+-- contrast at 100% (seen in games, 2026-11-17). So no scanout while any
 -- screen is in HDR: hdr.<output> in the display state, "on" unless "off",
 -- for the screens the host file says can do HDR (as scripts/display.py reads it).
 function M.hdr_on()

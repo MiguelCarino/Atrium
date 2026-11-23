@@ -77,7 +77,7 @@ tools and files) -- `lms load KEY -y -c CONTEXT --ttl LOCAL_TTL [--parallel
 N]` (local_options()), so an idle model unloads itself. One already loaded
 with at least that context is used as it is, whatever its slots. A load the
 unit's RAM limit ended (memory.events' oom_kill went up) says so, and where
-to raise it. `status` gets lines to show ("loading gemma-4-e4b… 42 %").
+to raise it. `status` gets lines to show ("loading gemma-4-e4b… 42%").
 Blocking: run it in a thread.
 
     llm_models.py                  the models and the settings, listed
@@ -603,7 +603,7 @@ def ensure_local(model, status=lambda text: None):
             pct = re.findall(rb"(\d+)%", chunk)
             if pct and pct[-1] != last:
                 last = pct[-1]
-                status(f"loading {name}… {int(last)} %")
+                status(f"loading {name}… {int(last)}%")
         code = proc.wait(timeout=30)
         if code:
             if limits is not None:
@@ -919,7 +919,7 @@ def get(repo, variant=""):
                 if not stopping:
                     _write_status(repo, pct=float(pct), done=done, total=total, speed=speed, eta=eta,
                                   message="")
-                nid = _notify("Downloading " + name, f"{float(pct):.0f} %  ·  {done} of {total}"
+                nid = _notify("Downloading " + name, f"{float(pct):.0f}%  ·  {done} of {total}"
                               f"  ·  {speed}  ·  {eta} left", nid, float(pct), sticky=True)
         code = proc.wait()
     except (OSError, subprocess.SubprocessError) as exc:
@@ -989,7 +989,7 @@ if __name__ == "__main__":
         sys.exit(0)
     if sys.argv[1:2] == ["downloads"]:
         for d in downloads():
-            print(f"{d.get('state', '?'):9} {d.get('pct') or 0:5.1f} %  {d['repo']} {d.get('variant') or ''}"
+            print(f"{d.get('state', '?'):9} {d.get('pct') or 0:5.1f}%  {d['repo']} {d.get('variant') or ''}"
                   f"  {d.get('message') or ''}")
         sys.exit(0)
     if sys.argv[1:2] == ["cancel"] and len(sys.argv) == 3:

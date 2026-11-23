@@ -12,7 +12,7 @@ Bar & toolbox can show it for good.
 The row: the microphone glyph (struck through while muted), "Microphone"
 and the level; class "muted", "listening" (an app has it open: privacy.py's
 mic_users, the bar's mic pill's own probe) or "on". Its clicks are in the
-config: left mutes / unmutes, the wheel 5 % louder / quieter, right the
+config: left mutes / unmutes, the wheel 5% louder / quieter, right the
 input devices in pavucontrol.
 
 Event-driven like privacy.py's mic watcher: `pactl subscribe`, a source

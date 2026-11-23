@@ -168,7 +168,7 @@ class Page:
         w.pack_start(self.accel_chips.widget, False, False, 0)
         self.accel_sub = wrapped("")
         w.pack_start(self.accel_sub, False, False, 0)
-        self.slider("scroll_factor", "Scroll speed", 10, 500, 10, " %", scale=100)
+        self.slider("scroll_factor", "Scroll speed", 10, 500, 10, "%", scale=100)
         self.switch_row("natural_scroll", "", "Natural scrolling",
                         "rolling down moves the page up, as on a phone")
         self.switch_row("left_handed", "", "Left-handed",
@@ -197,7 +197,7 @@ class Page:
                         "so a palm does not move the cursor", self.touch)
         self.switch_row("touchpad.clickfinger", "", "Click with fingers, not zones",
                         "two-finger press right-clicks, three middle-click", self.touch)
-        self.slider("touchpad.scroll_factor", "Two-finger scroll speed", 10, 500, 10, " %", scale=100,
+        self.slider("touchpad.scroll_factor", "Two-finger scroll speed", 10, 500, 10, "%", scale=100,
                     box=self.touch)
         self.no_touch = wrapped("No touchpad found.")
         w.pack_start(self.no_touch, False, False, 0)

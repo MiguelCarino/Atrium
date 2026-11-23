@@ -41,7 +41,7 @@ class Page:
         w.pack_start(heading("LOOK"), False, False, 0)
         self.width = Slider("width", "Size", 240, 1600, 20, " px", self.set)
         w.pack_start(self.width.widget, False, False, 0)
-        self.opacity = Slider("opacity", "Opacity", 30, 100, 5, " %", self.set)
+        self.opacity = Slider("opacity", "Opacity", 30, 100, 5, "%", self.set)
         w.pack_start(self.opacity.widget, False, False, 0)
         w.pack_start(dp.label("Corner", "ctl-sub"), False, False, 0)
         self.corner = Chips(lambda key: self.set("corner", key))

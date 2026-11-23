@@ -371,8 +371,8 @@ class Page:
         self.show_apps(data["apps"], data["sinks"], cap)
         self.show_cards(data["cards"])
         self.boost.set_state(data["boost"])
-        self.boost_sub.set_text("volumes go up to 150 %  ·  may distort past 100 %"
-                                if data["boost"] else "let volumes go past 100 %, up to 150 %")
+        self.boost_sub.set_text("volumes go up to 150%  ·  may distort past 100%"
+                                if data["boost"] else "let volumes go past 100%, up to 150%")
         self.sounds_sub.set_text(("On" if data["theme_sounds"] != "off" else "Off")
                                  + "  ·  set on the Notifications page")
         self.updating = False

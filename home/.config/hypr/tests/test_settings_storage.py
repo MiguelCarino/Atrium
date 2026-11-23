@@ -37,7 +37,7 @@ class Filesystems(unittest.TestCase):
         fs = {f["device"]: f for f in storage.parse_findmnt(FINDMNT)}
         self.assertEqual(fs["/dev/mapper/vg-lv"]["percent"], 97)     # 96.9 rounds up, as df
         self.assertEqual(fs["/dev/mapper/vg-lv"]["level"], "critical")
-        self.assertEqual(fs["/dev/nvme1n1p1"]["level"], "")          # 83 %
+        self.assertEqual(fs["/dev/nvme1n1p1"]["level"], "")          # 83%
         self.assertEqual(storage.level(85), "warning")
         self.assertEqual(storage.level(90), "critical")
         self.assertEqual(storage.percent(0, 0), 0)

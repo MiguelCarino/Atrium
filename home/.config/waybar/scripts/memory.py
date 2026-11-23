@@ -6,16 +6,16 @@
 
 RAM in use is counted the way `free` counts it (total - available: page cache
 that can be dropped is not "used"). The level is PRESSURE, not the
-percentage: this box runs several sessions and a browser farm, and 85 % used
-with nothing waiting is fine, while 70 % with tasks stalled on reclaim is not.
+percentage: this box runs several sessions and a browser farm, and 85% used
+with nothing waiting is fine, while 70% with tasks stalled on reclaim is not.
 /proc/pressure/memory says which it is:
 
     some avg10   % of the last 10 s that at least one task waited for memory
     full avg10   % of it that EVERY task did (the machine stood still)
 
     ok        some < 5
-    warning   some >= 5, or under 15 % available
-    critical  full >= 2, or under 6 % available
+    warning   some >= 5, or under 15% available
+    critical  full >= 2, or under 6% available
 
 Reads /proc only -- three small files, no forks.
 

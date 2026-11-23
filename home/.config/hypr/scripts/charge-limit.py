@@ -8,8 +8,8 @@ on the charger (Settings > Battery and the search bar run this).
                                firmware takes); prints the status JSON after
 
 Why a limit at all: a lithium battery kept full on the charger wears out
-fastest. This laptop's was at 57 % of its design capacity after 255 cycles,
-almost always plugged in and charged to 100 %. Stopping at 80 % costs a
+fastest. This laptop's was at 57% of its design capacity after 255 cycles,
+almost always plugged in and charged to 100%. Stopping at 80% costs a
 little runtime off the charger and spares the battery most of that wear.
 
 The switch is the firmware's (charge_control_end_threshold on the battery

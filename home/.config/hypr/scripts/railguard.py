@@ -20,8 +20,8 @@ The layers (each one alone already helps):
     session.slice     (drop-in) CPUWeight 300, MemoryLow 4G: the compositor,
                       the terminals and the sessions win the CPU and keep
                       their pages when something else runs away.
-    app.slice         (drop-in) systemd-oomd ends the stalling app at 60 %
-                      memory pressure for 15 s (Fedora's default: 80 %, 20 s).
+    app.slice         (drop-in) systemd-oomd ends the stalling app at 60%
+                      memory pressure for 15 s (Fedora's default: 80%, 20 s).
     this daemon       the cases above react too late for: RAM running out in
                       seconds, and the GPU's memory -- no cgroup limits that.
     SysRq             (Atrium/system/railguard, needs sudo) Alt+SysRq+F runs
@@ -93,9 +93,9 @@ THE DAEMON, once a second (the GPU every 3 s; every 9 s on battery):
               vram_s): no asking, no waiting -- a grower, else the biggest,
               at once. NVIDIA's "used" leaves out the driver's reserve
               (gpu.py vram_reserved, ~455 MiB on a 24 GB card), so used tops
-              out near 98 % of the total: vram_pct is of the total (the line
+              out near 98% of the total: vram_pct is of the total (the line
               Cerberus plans under), vram_hard_pct of total - reserved.
-    GPU load  not watched: a game at 100 % is the GPU doing its job. When the
+    GPU load  not watched: a game at 100% is the GPU doing its job. When the
               desktop stutters because something else holds the GPU, the
               panic key ends it -- no driver offers a limit for GPU time.
               The card is read in-process (gpu.py: NVML on NVIDIA, sysfs
@@ -495,7 +495,7 @@ def gpu_memory(card=None):
 def gpu_usable(card, total):
     """The MiB "used" can reach on CARD of TOTAL: the total less what the
     driver keeps for itself (gpu.py's vram_reserved; NVML's v2 "used" leaves
-    that out, so on a 24 GB card used tops out near 98 % of the total). The
+    that out, so on a 24 GB card used tops out near 98% of the total). The
     whole total when the card does not say."""
     reserved = (card or {}).get("vram_reserved") or 0
     return total - reserved if 0 < reserved < total else total

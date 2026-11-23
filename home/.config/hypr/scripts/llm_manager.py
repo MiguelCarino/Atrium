@@ -808,7 +808,7 @@ class ModelManager(Gtk.Window):
         bar.set_fraction(max(0.0, min(1.0, (d.get("pct") or 0) / 100)))
         if state in ("running", "starting"):
             if d.get("total"):
-                line = f"{d.get('pct') or 0:.0f} %  ·  {d.get('done')} of {d.get('total')}  ·  " \
+                line = f"{d.get('pct') or 0:.0f}%  ·  {d.get('done')} of {d.get('total')}  ·  " \
                        f"{d.get('speed')}  ·  {d.get('eta')} left"
             else:
                 line = d.get("message") or "starting…"

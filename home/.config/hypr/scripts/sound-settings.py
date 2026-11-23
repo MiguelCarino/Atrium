@@ -14,7 +14,7 @@ usable from a terminal or the search bar the same way.
     sound-settings.py app mute <index> on|off|toggle
     sound-settings.py app move <index> <output>   play that application elsewhere
     sound-settings.py profile <card> <profile>    e.g. a Bluetooth headset's A2DP / HFP
-    sound-settings.py boost on|off|status         over-amplification: volumes up to 150 %
+    sound-settings.py boost on|off|status         over-amplification: volumes up to 150%
     sound-settings.py limit                       1.0 or 1.5 -- what osd.py passes to
                                                   `wpctl set-volume -l` for the keys
     sound-settings.py meter <source> [seconds]    print the input's level (0-100), ten
@@ -35,12 +35,12 @@ moved application goes back to the default output the next time it plays.) The o
 $XDG_STATE_HOME/hypr/sound.json, because that is not a PipeWire setting at
 all: it is how far the sliders and the volume keys are allowed to go.
 
-Over-amplification. Past 100 % PipeWire is adding software gain on top of the
+Over-amplification. Past 100% PipeWire is adding software gain on top of the
 device's own maximum: louder, but quiet recordings and laptop-grade speakers
 are the only things it helps, and loud ones clip. Off (the default), the
-sliders stop at 100 % and osd.py's volume keys use `wpctl -l 1.0`, as before;
-on, both go to 150 % (`-l 1.5`). Turning it back off brings anything above
-100 % down to 100 %, so nothing is left louder than the sliders can show.
+sliders stop at 100% and osd.py's volume keys use `wpctl -l 1.0`, as before;
+on, both go to 150% (`-l 1.5`). Turning it back off brings anything above
+100% down to 100%, so nothing is left louder than the sliders can show.
 
 Balance is the louder channel's volume plus how much quieter the other one
 is, pactl's own model (pa_cvolume_get_balance): -100 is left only, +100 right
@@ -74,7 +74,7 @@ STATE = os.path.join(STATE_DIR, "sound.json")
 THEME_SOUND = os.path.join(HERE, "theme-sound.sh")
 METER_NAME = "Sound settings level meter"
 NORMAL_LIMIT, BOOST_LIMIT = 1.0, 1.5
-FULL = 65536                    # pactl's 100 % (PA_VOLUME_NORM)
+FULL = 65536                    # pactl's 100% (PA_VOLUME_NORM)
 METER_RATE, METER_BLOCK_S, METER_FLOOR_DB = 16000, 0.1, -60.0
 
 try:                            # the audio panel's "USB · HDMI" connection hint
@@ -111,7 +111,7 @@ def limit():
 
 # -- pure helpers (tests/test_settings_sound.py) ----------------------------------------
 def percent_of(value):
-    """pactl's raw volume (65536 = 100 %) as a whole percent."""
+    """pactl's raw volume (65536 = 100%) as a whole percent."""
     return round(value * 100 / FULL)
 
 
@@ -459,17 +459,17 @@ def print_text(data):
         for d in data[key]:
             mark = "*" if d["default"] else " "
             extra = f"  balance {d['balance']:+d}" if d["balance"] else ""
-            print(f" {mark} {d['label']:<28} {d['volume']:>3} %{' muted' if d['mute'] else ''}{extra}"
+            print(f" {mark} {d['label']:<28} {d['volume']:>3}%{' muted' if d['mute'] else ''}{extra}"
                   f"  [{d['name']}]")
     print("Applications:")
     for a in data["apps"]:
-        print(f"   {a['name']:<28} {a['volume']:>3} %{' muted' if a['mute'] else ''}  on {a['sink_label']}"
+        print(f"   {a['name']:<28} {a['volume']:>3}%{' muted' if a['mute'] else ''}  on {a['sink_label']}"
               f"  [{a['index']}]")
     if data.get("idle_speech"):
         print(f"   (not listed: {len(data['idle_speech'])} idle speech-dispatcher voice(s))")
     if data["recording"]:
         print("Using the microphone: " + ", ".join(data["recording"]))
-    print(f"Over-amplification: {'on (150 %)' if data['boost'] else 'off (100 %)'}  ·  "
+    print(f"Over-amplification: {'on (150%)' if data['boost'] else 'off (100%)'}  ·  "
           f"theme sounds: {data['theme_sounds']}")
 
 

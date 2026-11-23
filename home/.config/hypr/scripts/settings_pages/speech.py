@@ -146,9 +146,9 @@ class Page:
         w.pack_start(sep(), False, False, 0)
         w.pack_start(heading("HOW IT SOUNDS"), False, False, 0)
         commit = lambda key, value: self.set(key, value)  # noqa: E731
-        self.rate = Slider("rate", "Speed", 50, 200, 5, " %", commit)
+        self.rate = Slider("rate", "Speed", 50, 200, 5, "%", commit)
         w.pack_start(self.rate.widget, False, False, 0)
-        self.volume = Slider("volume", "Volume", 10, 100, 5, " %", commit)
+        self.volume = Slider("volume", "Volume", 10, 100, 5, "%", commit)
         w.pack_start(self.volume.widget, False, False, 0)
         self.max_chars = Slider("max_chars", "Longest reply read out",
                                 100, 3000, 50, " chars", commit)
@@ -159,7 +159,7 @@ class Page:
         w.pack_start(label("Music and videos", "ctl-sub"), False, False, 0)
         self.duck = Chips(lambda key: self.set("duck", key))
         w.pack_start(self.duck.widget, False, False, 0)
-        self.duck_level = Slider("duck_level", "Other sound turned down to", 0, 80, 5, " %", commit)
+        self.duck_level = Slider("duck_level", "Other sound turned down to", 0, 80, 5, "%", commit)
         w.pack_start(self.duck_level.widget, False, False, 0)
         self.quiet = Gtk.Switch()
         self.quiet.connect("state-set", lambda _s, state: self.switch("quiet", state))

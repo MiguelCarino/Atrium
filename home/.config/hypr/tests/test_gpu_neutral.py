@@ -52,13 +52,13 @@ class Voice(unittest.TestCase):
 
 class AboutPage(unittest.TestCase):
     def test_numbers_line(self):
-        self.assertEqual(sysinfo.gpu_numbers(AMD), "busy 12 %  ·  VRAM in use 1024 of 16368 MiB  ·  50 °C")
+        self.assertEqual(sysinfo.gpu_numbers(AMD), "busy 12%  ·  VRAM in use 1024 of 16368 MiB  ·  50 °C")
         self.assertEqual(sysinfo.gpu_numbers(NVIDIA).split("  ·  ")[-1], "61 W")
         self.assertEqual(sysinfo.gpu_numbers(INTEL_IGPU), "shares the RAM (integrated)")
         self.assertEqual(sysinfo.gpu_numbers(None), "")
         apu = {"vendor": "amd", "discrete": False, "vram_used": 300, "vram_total": 512, "util": 3,
                "temp": None, "power": None}
-        self.assertEqual(sysinfo.gpu_numbers(apu), "busy 3 %  ·  shares the RAM (integrated)")
+        self.assertEqual(sysinfo.gpu_numbers(apu), "busy 3%  ·  shares the RAM (integrated)")
 
     def test_card_for_lspci_bus(self):
         cards = [NVIDIA, AMD, INTEL_IGPU]

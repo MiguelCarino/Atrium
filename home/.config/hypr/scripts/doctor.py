@@ -25,7 +25,7 @@ Each check is ok / warn / fail (info = only shown in the report):
     launcher    its service runs and its socket exists. (Not connected to:
                 an empty request on that socket OPENS the launcher.)
     clipboard   cliphist's store is there and readable
-    disk        / and /home have at least 10 % free (5 % = fail)
+    disk        / and /home have at least 10% free (5% = fail)
     journal     errors (priority err and worse) from the desktop's units in
                 the last hour
     lm studio   its server answers on :1234 (info only: it starts on demand)

@@ -272,7 +272,7 @@ def __getattr__(name):
 
 
 def play_argv(path):
-    """pw-play for path at the volume setting (no --volume at 100 %, as before)."""
+    """pw-play for path at the volume setting (no --volume at 100%, as before)."""
     volume = setting("volume")
     return ["pw-play"] + ([f"--volume={volume / 100:.2f}"] if volume != 100 else []) + [path]
 

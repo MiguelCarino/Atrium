@@ -484,7 +484,7 @@ def draw_card(img, panel, faces, radius, label):
     def go(d):
         d.text((x0 + 12, y0 + 10), "THEME", font=small, fill=panel["text-dim"])
         d.text((x0 + 12, y0 + 24), label, font=title, fill=panel["text"])
-        # the slider: a track in the edge colour, 60 % filled in the accent
+        # the slider: a track in the edge colour, 60% filled in the accent
         ty = y0 + 56
         d.rounded_rectangle((x0 + 12, ty, x1 - 12, ty + 4), radius=2, fill=panel["edge"])
         mid = x0 + 12 + int((x1 - x0 - 24) * 0.6)

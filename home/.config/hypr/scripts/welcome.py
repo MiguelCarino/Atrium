@@ -245,7 +245,7 @@ def build(offscreen=False):
             body = common.page_box()
             body.set_margin_top(10)
             body.set_margin_bottom(10)
-            # As tall as it needs, up to 90 % of the screen (a 768-line
+            # As tall as it needs, up to 90% of the screen (a 768-line
             # laptop): beyond that it scrolls.
             self.body = body
             self.max_height = screen_height(Gdk) * 9 // 10

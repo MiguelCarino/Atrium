@@ -371,11 +371,11 @@ class Page:
         for key, _icon, _title, sub, opts in TIMINGS:
             self.chips[key].set(choices(opts, v[key]), str(v[key]))
             self.subs[key].set_text(sub)
-        self.dim_level.set([(str(n), f"to {n} %") for n in sorted(set(DIM_LEVEL) | {v["dim_level"]})],
+        self.dim_level.set([(str(n), f"to {n}%") for n in sorted(set(DIM_LEVEL) | {v["dim_level"]})],
                            str(v["dim_level"]))
         self.dim_level.widget.set_visible(bool(v["dim"]) or bool(v.get("battery_dim")))
         if v["dim"]:
-            self.subs["dim"].set_text(f"down to {v['dim_level']} % brightness until any input")
+            self.subs["dim"].set_text(f"down to {v['dim_level']}% brightness until any input")
             if not data.get("dim_ready"):
                 self.subs["dim"].set_text(self.subs["dim"].get_text() + "  ·  works from the next login")
         if v["lock"] and v["screens_off"] and v["off_after_lock"] and v["screens_off"] == v["lock"] + v["off_after_lock"]:

@@ -150,7 +150,7 @@ def profile_sub(prof):
     if "hdr" in prof:
         parts.append(f"HDR {prof['hdr']}")
     if "volume" in prof:
-        parts.append(f"volume {prof['volume']} %")
+        parts.append(f"volume {prof['volume']}%")
     if prof.get("screens"):
         parts.append("brightness / warmth of " + ", ".join(sorted(prof["screens"])))
     return "  ·  ".join(parts) or "empty profile"

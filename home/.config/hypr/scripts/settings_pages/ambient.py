@@ -150,8 +150,8 @@ class Page:
         # SOUND
         w.pack_start(heading("SOUND"), False, False, 0)
         self.add_switches(SOUND[:1])
-        self.vol_focus = Slider("vol_focus", "Notification sound in a focus block", 0, 100, 5, " %", self.commit)
-        self.vol_night = Slider("vol_night", "... and at night", 0, 100, 5, " %", self.commit)
+        self.vol_focus = Slider("vol_focus", "Notification sound in a focus block", 0, 100, 5, "%", self.commit)
+        self.vol_night = Slider("vol_night", "... and at night", 0, 100, 5, "%", self.commit)
         w.pack_start(self.vol_focus.widget, False, False, 0)
         w.pack_start(self.vol_night.widget, False, False, 0)
         self.add_switches(SOUND[1:])
@@ -161,7 +161,7 @@ class Page:
         w.pack_start(self.sound_when.widget, False, False, 0)
         self.music = Chips(lambda k: self.run(AMBIENT, "set", "sound_music", k))
         w.pack_start(self.music.widget, False, False, 0)
-        self.sound_volume = Slider("sound_volume", "Soundscape volume", 5, 60, 1, " %", self.commit)
+        self.sound_volume = Slider("sound_volume", "Soundscape volume", 5, 60, 1, "%", self.commit)
         w.pack_start(self.sound_volume.widget, False, False, 0)
         self.sound_sub = dp.label("", "ctl-sub")
         self.sound_sub.set_line_wrap(True)
@@ -214,7 +214,7 @@ class Page:
 
         self.light_sliders = {}
         for mood, caption in (("day", "Day"), ("relax", "Evening"), ("focus", "Focus"), ("night", "Night")):
-            sl = Slider(f"light_{mood}", f"{caption} brightness", 1, 100, 1, " %", self.commit)
+            sl = Slider(f"light_{mood}", f"{caption} brightness", 1, 100, 1, "%", self.commit)
             self.light_sliders[mood] = sl
             w.pack_start(sl.widget, False, False, 0)
         self.add_switches([("lights_away", "\uf0eb", "Lights off when you are away",

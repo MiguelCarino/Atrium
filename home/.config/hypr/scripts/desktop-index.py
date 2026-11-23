@@ -278,7 +278,7 @@ def read_text(path):
 def chunks(text, size=CHUNK, overlap=OVERLAP):
     """The text with its whitespace squeezed, cut into pieces of at most
     `size` characters that overlap by about `overlap`, each cut at a space
-    where there is one in the last 40 % of the piece."""
+    where there is one in the last 40% of the piece."""
     text = " ".join(text.split())
     if not text:
         return []

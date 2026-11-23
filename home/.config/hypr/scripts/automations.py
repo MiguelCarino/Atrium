@@ -73,8 +73,8 @@ poll where there are none, and nothing at all for a kind no enabled rule uses:
                            (20, 10 and 5 unless changed in Settings > Battery)
                            -- one event per warning, each warn_at value warned
                            once per discharge. When one check passes several
-                           at once (a resume from suspend at 4 %, an unplug at
-                           3 %), only the LOWEST arrives: one event, 5, not
+                           at once (a resume from suspend at 4%, an unplug at
+                           3%), only the LOWEST arrives: one event, 5, not
                            20, 10 and 5. So a rule without "below" fires once
                            per warning, not once per warn_at value, and a rule
                            per level ("below": 20 notify, "below": 5 suspend)
@@ -83,10 +83,10 @@ poll where there are none, and nothing at all for a kind no enabled rule uses:
                            "below" (a percent) picks which warnings: the rule
                            fires on the FIRST warning at or under it in a
                            discharge and not again until the next one --
-                           "below": 15 fires at the 10 % warning, once, not at
+                           "below": 15 fires at the 10% warning, once, not at
                            10 and again at 5. The compared percentage is the
                            warning's (a warn_at value), not the battery's exact
-                           level: unplugging at 15 % gives the 20 % warning.
+                           level: unplugging at 15% gives the 20% warning.
                            A warning the rule could not act on (its cooldown,
                            or its last run still going) does not use it up.
                            AUTOMATION_PERCENT reaches shell actions too.
@@ -410,7 +410,7 @@ def check_option(kind, value):
 
 
 def check_percent(value):
-    """1-100 as an int, from 20, "20" or "20 %" (the Settings entry is text;
+    """1-100 as an int, from 20, "20" or "20%" (the Settings entry is text;
     the file keeps a number, which is what a hand edit would write)."""
     if isinstance(value, bool):
         raise ValueError("is a percent, 1 to 100")

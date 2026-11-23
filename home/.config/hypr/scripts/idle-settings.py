@@ -453,7 +453,7 @@ general {{
 
 BLOCKS = {
     "dim": """\
-# {when}: dim every screen to {level} % of its brightness (screen-color.py
+# {when}: dim every screen to {level}% of its brightness (screen-color.py
 # dim). Any input undoes it.
 listener {{
     # idle-settings: dim
@@ -530,7 +530,7 @@ listener {{
 }}
 """,
     "battery_dim": """\
-# {when}, on battery only: dim every screen to {level} %.{battery_note}
+# {when}, on battery only: dim every screen to {level}%.{battery_note}
 listener {{
     # idle-settings: battery_dim
     timeout = {timeout}

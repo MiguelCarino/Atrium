@@ -22,7 +22,7 @@ What it does on each change:
     discharges: one notification per percentage per discharge -- critical at
     the lowest one, with the time left when the battery can say -- and
     `automations.py event battery-low` with AUTOMATION_PERCENT=<percentage>.
-    "Reaching" is capacity <= the percentage, so unplugging at 15 % warns at
+    "Reaching" is capacity <= the percentage, so unplugging at 15% warns at
     once (once: for the lowest percentage passed, 20 here; 10 and 5 are still
     to come). Plugging the charger in resets them all. A restart of this
     daemon during the same discharge does not warn again: the percentages

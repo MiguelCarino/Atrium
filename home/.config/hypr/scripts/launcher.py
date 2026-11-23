@@ -695,10 +695,10 @@ COMMANDS = [
      "help-about", told("System info", [SYSINFO, "copy"])),
     ("Save system report", "About this computer as a text file in ~/Documents", "help-about",
      told("System report saved", [SYSINFO, "save"])),
-    ("Over-amplification: on", "volumes up to 150 % (sliders and volume keys)", "audio-volume-high",
-     told("Over-amplification", [SOUNDSET, "boost", "on"], ["echo", "on: volumes go up to 150 %"])),
-    ("Over-amplification: off", "volumes stop at 100 % (anything louder comes down)", "audio-volume-medium",
-     told("Over-amplification", [SOUNDSET, "boost", "off"], ["echo", "off: volumes stop at 100 %"])),
+    ("Over-amplification: on", "volumes up to 150% (sliders and volume keys)", "audio-volume-high",
+     told("Over-amplification", [SOUNDSET, "boost", "on"], ["echo", "on: volumes go up to 150%"])),
+    ("Over-amplification: off", "volumes stop at 100% (anything louder comes down)", "audio-volume-medium",
+     told("Over-amplification", [SOUNDSET, "boost", "off"], ["echo", "off: volumes stop at 100%"])),
     ("Window blur on / off", "the glass behind windows (your window look)", "preferences-system-windows",
      told("Window blur", [LOOK, "toggle", "blur"], [LOOK, "get", "blur"])),
     ("Window shadows on / off", "your window look", "preferences-system-windows",
@@ -739,9 +739,9 @@ COMMANDS = [
 ] + [
     (f"Charge limit: {label}", "stop charging there (Settings > Battery)", "battery-good",
      told("Charge limit", ["sh", "-c", f"{shlex.quote(CHARGE)} set {n} >/dev/null"],
-          ["echo", f"charging stops at {n} % (or the nearest the firmware takes)" if n < 100
+          ["echo", f"charging stops at {n}% (or the nearest the firmware takes)" if n < 100
            else "charging goes to full again"]))
-    for n, label in ((80, "80 %"), (100, "full (100 %)"))
+    for n, label in ((80, "80%"), (100, "full (100%)"))
 ] + [
     ("Check for updates", "the updates pill checks now (dnf, flatpak)", "system-software-update",
      [os.path.join(HYPR, "software-updates.py"), "check"]),
@@ -795,7 +795,7 @@ COMMANDS = [
 CLAUDE_ONLY = ("Claude Code session",)      # COMMANDS offered only with the claude CLI
 # COMMANDS offered only on a machine with a battery of its own (a desktop sees
 # none of them: power_state.has_battery(), a few sysfs reads per opening).
-BATTERY_ONLY = ("Battery saver: on", "Battery saver: off", "Charge limit: 80 %", "Charge limit: full (100 %)")
+BATTERY_ONLY = ("Battery saver: on", "Battery saver: off", "Charge limit: 80%", "Charge limit: full (100%)")
 CHAT_COMMANDS = ("LLM chat",) + CLAUDE_ONLY  # found by "chat", "llm", "ai" too
 
 
@@ -3863,7 +3863,7 @@ def setting_items(text):
         if arg and arg.isdigit():
             pct = max(0, min(cap, int(arg)))
             # Over 100 only with over-amplification on; say why it stopped.
-            why = "  ·  over 100 % needs over-amplification (Settings > Sound)" if int(arg) > cap == 100 else ""
+            why = "  ·  over 100% needs over-amplification (Settings > Sound)" if int(arg) > cap == 100 else ""
             out.append(Item(f"Volume  {pct}%", f"now {state}  ·  Enter sets it{why}", "audio-volume-high",
                             lambda p=pct: set_volume(p)))
         elif arg in ("mute", "silencio", "unmute") or arg is None:
