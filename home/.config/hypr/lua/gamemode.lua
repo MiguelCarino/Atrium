@@ -51,6 +51,9 @@ local mainMod = S.mainMod
 --   (absent)  no game session, or one where the hook did nothing
 --   auto      the hook turned gamemode on and may turn it off
 --   manual    you toggled during this game session; hook stays out of it
+--   manual-on the same, and you left gamemode ON
+-- "auto" and "manual-on" also bring gamemode back after a config reload
+-- mid-game (see "After a reload" below).
 local gamemode_state_file = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/hypr-gamemode-auto"
 
 -- What gamemode strips, whether Steam games switch it on by themselves and
@@ -220,13 +223,40 @@ end
 -- state found at load is leftover from a lost timer: clear it.
 if steam_game_count() == 0 then gamemode_state_write(nil) end
 
+-- A press (or set()) while a game is open is you deciding; the hook backs off
+-- until the last game window closes. With no game open there is no session
+-- to hand over, so the state just clears. Worked out before switching: OFF is
+-- a reload that has not happened yet when this runs.
+local function manual_state(turning_on)
+    if steam_game_count() == 0 then return nil end
+    return turning_on and "manual-on" or "manual"
+end
+
 hl.bind(mainMod .. "+SHIFT+G", function()
-    if gamemode_is_on() then gamemode_off() else gamemode_on() end
-    -- A press while a game is open is you deciding; the hook backs off until
-    -- the last game window closes. With no game open there is no session to
-    -- hand over, so the state just clears.
-    gamemode_state_write(steam_game_count() > 0 and "manual" or nil)
+    local turning_on = not gamemode_is_on()
+    if turning_on then gamemode_on() else gamemode_off() end
+    gamemode_state_write(manual_state(turning_on))
 end, { description = "Games: Gamemode" })
+
+-- ---- After a reload ----
+-- Every config reload (saving any file under ~/.config/hypr, hypr-guard's
+-- restore, a Settings change that needs one) re-runs the config with
+-- animations on, i.e. gamemode OFF, while the game keeps running. The state
+-- file survives the reload, so: a game open and gamemode meant to be on
+-- ("auto", or "manual-on") -> on again. After the rest of the config has
+-- loaded (a timer), so nothing later in it (night light's shader) undoes it.
+if steam_game_count() > 0 then
+    local st = gamemode_state_read()
+    if (st == "auto" or st == "manual-on") and not gamemode_is_on() then
+        hl.timer(function()
+            if gamemode_is_on() or steam_game_count() == 0 then return end
+            local now = gamemode_state_read()
+            if now == "auto" or now == "manual-on" then
+                gamemode_on("back after a config reload")
+            end
+        end, { timeout = 500, type = "oneshot" })
+    end
+end
 
 local function gamemode_auto_check(w)
     if not is_steam_game(w) then return end
@@ -350,6 +380,6 @@ return {
     set = function(on, why)
         if on == gamemode_is_on() then return end
         if on then gamemode_on(why) else gamemode_off(why) end
-        gamemode_state_write(steam_game_count() > 0 and "manual" or nil)
+        gamemode_state_write(manual_state(on))
     end,
 }

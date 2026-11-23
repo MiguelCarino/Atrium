@@ -55,6 +55,18 @@ class Keys(unittest.TestCase):
         self.assertEqual(calls, ["reload", "apply", "reload", "apply"])
         self.assertEqual(ins.read_state(), {})
 
+    def test_main_mod_at_its_current_value_does_not_reload(self):
+        # the lit chip clicked again: a reload would switch gamemode off
+        calls = []
+        with mock.patch.object(ins, "apply", lambda: calls.append("apply")), \
+                mock.patch.object(ins, "reload", lambda: calls.append("reload")):
+            ins.save("main_mod", "ALT")         # the default, already in effect
+            ins.save("main_mod", "SUPER")
+            ins.save("main_mod", "SUPER")       # again
+            ins.save("main_mod", None)
+        self.assertEqual(calls, ["reload", "reload"])
+        self.assertEqual(ins.read_state(), {})
+
 
 class SwitchWarning(unittest.TestCase):
     def test_alt_switch_names_the_main_modifier_only_when_it_is_alt(self):

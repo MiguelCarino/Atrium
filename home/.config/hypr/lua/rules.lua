@@ -140,10 +140,22 @@ if P then
         k.timer = hl.timer(function() keep(addr) end, { timeout = SETTLE_MS, type = "oneshot" })
     end
 
+    -- A config reload starts a fresh `kept`: game windows already open would
+    -- look new and be pulled back to the primary for another KEEP_S. They are
+    -- recorded as past their keep (since = 0), so a reload hands nothing back.
+    for _, w in ipairs(hl.get_windows and hl.get_windows() or {}) do
+        if w.address and (w.class or ""):find("^steam_app_") then
+            kept[w.address] = { since = 0, tries = 0 }
+        end
+    end
+
     hl.on("window.open", watch)
     hl.on("window.title", watch)
     hl.on("window.move_to_workspace", watch)
     hl.on("window.update_state", watch)
+    -- A game leaving fullscreen by itself without floating or moving (Space
+    -- Marine 2, Nov 2026, came back windowed at its own resolution).
+    hl.on("window.fullscreen", watch)
     hl.on("window.close", function(w)
         if w ~= nil and kept[w.address] then
             if kept[w.address].timer then kept[w.address].timer:set_enabled(false) end
@@ -352,13 +364,16 @@ hl.layer_rule({
     ignore_alpha = 0.2,
 })
 
--- The dynamic island (scripts/island.py) is frosted by the rule above; this
--- only makes it slide down from the screen's top edge (it hangs in the bar's
--- strip, like a notch) when it shows, and back up.
+-- The dynamic island (scripts/island.py) is frosted by the rule above, and
+-- Hyprland does not animate it: the island slides down from the screen's top
+-- edge and back up by itself (island.py DOOR_MS), opaque all the way.
+-- Hyprland's "slide top" faded it in while it moved, and for a few frames
+-- the bar's date and clock pills showed through it under the notification's
+-- own line: one notification read as several (recorded 2026-11-22).
 hl.layer_rule({
-    name        = "island-slide",
+    name        = "island-no-anim",
     match       = { namespace = "^(waybar-island)$" },
-    animation   = "slide top",
+    no_anim     = true,
 })
 
 -- Same treatment for the launcher, whose surface calls itself plain "wofi".
@@ -374,8 +389,8 @@ hl.layer_rule({
     -- in a still preset): one of the two always matches, and display.lua is
     -- always loaded (hyprland.lua requires it unconditionally; a load error
     -- would stop the config before it anyway), so an animation here never
-    -- showed. The island-slide rule above stays: display.lua leaves the
-    -- island to it except in a still preset.
+    -- showed. The island-no-anim rule above stays: display.lua's layer
+    -- rules (its still fade included) leave the island out.
     dim_around  = true,
 })
 

@@ -633,15 +633,22 @@ def locked():
 def save(key, value):
     """One key (None = back to the default), written and applied. A value
     equal to the default is dropped rather than saved, so "changed" (and the
-    page's count of changed settings) means "differs from the default"."""
+    page's count of changed settings) means "differs from the default".
+    A reload key saved at the value it already has reloads nothing: a reload
+    switches gamemode off and flickers every screen (re-clicking the lit
+    main-modifier chip did both)."""
     with locked():
         state = read_state()
-        if value is None or value == defaults().get(key):
+        defs = defaults()
+        before = effective(state, defs).get(key)
+        if value is None or value == defs.get(key):
             state.pop(key, None)
         else:
             state[key] = value
         write_state(state)
-        return reload() if key in RELOAD_KEYS else apply()
+        if key in RELOAD_KEYS:
+            return None if effective(state, defs).get(key) == before else reload()
+        return apply()
 
 
 def edit_saved_layouts(action, token):

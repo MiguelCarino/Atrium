@@ -44,6 +44,18 @@ class Page:
         note.set_line_wrap(True)
         w.pack_start(note, False, False, 0)
         self.updating = False
+        self.conf = {}
+        self.gen = 0
+
+    # Every write restarts emergency-alerts.service (its restart() waits up to
+    # 30 s), so writes and reads run off the GTK thread (background()); the
+    # page redraws when they are done. WRITE_S outlasts that restart.
+    WRITE_S = 40
+
+    def write(self, *args):
+        """emergency-alerts.py ARGS in the background, then a fresh read."""
+        self.place_sub.set_text("saving...")
+        background(lambda: run(EMERGENCY, *args, timeout=self.WRITE_S), lambda _r: self.refresh())
 
     def save_place(self):
         args = [self.lat.get_text().strip(), self.lon.get_text().strip()]
@@ -53,13 +65,29 @@ class Page:
         except ValueError:
             self.place_sub.set_text("latitude and longitude are numbers, e.g. 19.43 and -99.13")
             return
-        run(EMERGENCY, "place", *args, *([country] if country else []))
-        self.refresh()
+        # A country goes along only when it changed: with one, `place` goes
+        # back to that country's default sources and alarm language, which
+        # would undo your source choices on every coordinate fix.
+        if country and country.upper() != (self.conf.get("country") or "").upper():
+            args.append(country)
+        self.write("place", *args)
 
     def refresh(self):
-        conf = run_json(EMERGENCY, "config") or {}
-        info = run_json(EMERGENCY, "sources", "--json") or {"sources": []}
-        status = run_json(EMERGENCY, "status") or {}
+        self.gen += 1
+        gen = self.gen
+
+        def read():
+            return (run_json(EMERGENCY, "config") or {},
+                    run_json(EMERGENCY, "sources", "--json") or {"sources": []},
+                    run_json(EMERGENCY, "status") or {})
+
+        def done(got):
+            if gen == self.gen:         # a later refresh wins
+                self.draw(*got)
+        background(read, done)
+
+    def draw(self, conf, info, status):
+        self.conf = conf
         self.updating = True
         self.lat.set_text(conf.get("lat", ""))
         self.lon.set_text(conf.get("lon", ""))
@@ -83,7 +111,7 @@ class Page:
         clear(self.extra)
         on = {s["id"] for s in info["sources"] if s["on"]}
         if "sasmex" in on:
-            chips = dp.Chips(lambda key: (run(EMERGENCY, "set", "preventive", key), self.refresh()))
+            chips = dp.Chips(lambda key: self.write("set", "preventive", key))
             chips.set([("notify", "Notify"), ("alarm", "Full alarm"), ("off", "Off")], conf.get("preventive", "notify"))
             self.extra.pack_start(dp.label("SASMEX preventive alerts (\"Moderado\")", "ctl-sub"), False, False, 0)
             self.extra.pack_start(chips.widget, False, False, 0)
@@ -93,8 +121,7 @@ class Page:
                 entry = Gtk.Entry()
                 entry.set_text(conf.get(key, ""))
                 entry.set_placeholder_text(hint)
-                entry.connect("activate", lambda e, k=key: (run(EMERGENCY, "set", k, e.get_text().strip()),
-                                                            self.refresh()))
+                entry.connect("activate", lambda e, k=key: self.write("set", k, e.get_text().strip()))
                 grid, _ = row("", title, "Enter saves it", entry)
                 self.extra.pack_start(grid, False, False, 0)
         self.widget.show_all()
@@ -102,8 +129,7 @@ class Page:
 
     def toggle(self, source, state):
         if not self.updating:
-            run(EMERGENCY, "enable" if state else "disable", source)
-            GLib.timeout_add(300, lambda: (self.refresh(), False)[1])
+            self.write("enable" if state else "disable", source)
         return True
 
 
