@@ -17,11 +17,13 @@
 -- on the bar, so its buttons still work from there.
 --
 -- A repeat timer reads the cursor (Hyprland has no pointer motion event in
--- Lua): every IDLE_MS while the cursor is anywhere else, every TICK_MS while
--- it is within NEAR px of an edge it could jump across (or a push is being
--- counted). The fast rate is what the push counting is tuned for; the slow
--- one is all the rest of the time, so the desktop no longer wakes a hundred
--- times a second for this. A flick straight onto the edge between two slow
+-- Lua): every IDLE_MS while the cursor is anywhere else, every NEAR_MS while
+-- it is within NEAR px of an edge it could jump across, every TICK_MS while
+-- it is on that edge or a push is being counted. The fast rate is what the
+-- push counting is tuned for; it used to cover the whole NEAR strip too, so
+-- a pointer resting on the bar's right end (a dead stretch of the primary's
+-- top edge) kept a 100 Hz timer asking the compositor where it was. The
+-- slow one is all the rest of the time. A flick straight onto the edge between two slow
 -- reads is caught at the next one -- at most IDLE_MS late, well inside the
 -- tenth of a second a jump takes anyway. It only looks at the screens when
 -- the cursor is near an edge. Off in gamemode (animations.enabled == false,
@@ -29,7 +31,7 @@
 -- nightlight_timers, the timers are kept in a global, which is also the
 -- handle:
 --   hyprctl eval 'edgejump_timer:set_enabled(false)'
--- stops it until the next reload. Two repeat timers, one per rate, and only
+-- stops it until the next reload. Three repeat timers, one per rate, and only
 -- one of them enabled: HL.Timer:set_timeout() does not change the interval
 -- of a running repeat timer (checked on 0.56: a 1000 ms timer set to 50 kept
 -- firing once a second), and making a new timer at every switch would pile
@@ -42,9 +44,10 @@
 
 ---@module 'hl'
 
-local TICK_MS    = 10      -- near a jumpable edge: the rate pushes are counted at
+local TICK_MS    = 10      -- on a jumpable edge: the rate pushes are counted at
+local NEAR_MS    = 40      -- close to one: sees the cursor arrive within 40 ms
 local IDLE_MS    = 150     -- everywhere else
-local NEAR       = 16      -- logical px from such an edge that switch to TICK_MS
+local NEAR       = 16      -- logical px from such an edge that switch to NEAR_MS
 local PUSHES     = 10
 local IDLE_TICKS = 4
 local NUDGE      = 2
@@ -137,8 +140,8 @@ local function dead_edge(r, x, y, within, mons)
 end
 
 local pushes, idle, edge_key = 0, 0, nil
-local rate = nil       -- the rate now (TICK_MS or IDLE_MS)
-local timers = {}      -- [TICK_MS] = fast timer, [IDLE_MS] = slow timer
+local rate = nil       -- the rate now (TICK_MS, NEAR_MS or IDLE_MS)
+local timers = {}      -- [TICK_MS] fast, [NEAR_MS] close to an edge, [IDLE_MS] slow
 local stopped = false  -- edgejump_timer:set_enabled(false) by hand
 
 local function set_rate(ms)
@@ -171,7 +174,7 @@ local function tick()
         end
         -- Fast while a push is still being counted or the cursor is close
         -- to an edge it could jump across; slow otherwise.
-        set_rate((edge_key or dead_edge(r, p.x, p.y, NEAR)) and TICK_MS or IDLE_MS)
+        set_rate(edge_key and TICK_MS or (dead_edge(r, p.x, p.y, NEAR) and NEAR_MS) or IDLE_MS)
         return
     end
     set_rate(TICK_MS)
@@ -188,10 +191,12 @@ end
 
 if edgejump_timer then edgejump_timer:set_enabled(false) end
 timers[IDLE_MS] = hl.timer(tick, { timeout = IDLE_MS, type = "repeat" })
+timers[NEAR_MS] = hl.timer(tick, { timeout = NEAR_MS, type = "repeat" })
+timers[NEAR_MS]:set_enabled(false)
 timers[TICK_MS] = hl.timer(tick, { timeout = TICK_MS, type = "repeat" })
 timers[TICK_MS]:set_enabled(false)
 rate = IDLE_MS
--- The handle (see the top): both timers at once.
+-- The handle (see the top): all three timers at once.
 edgejump_timer = {
     set_enabled = function(_, on)
         stopped = not on
@@ -216,4 +221,4 @@ local function set_reach(n)
 end
 
 return { dead_edge = dead_edge, rect = rect, set_reach = set_reach,
-         reach = function() return REACH end, TICK_MS = TICK_MS, IDLE_MS = IDLE_MS }
+         reach = function() return REACH end, TICK_MS = TICK_MS, NEAR_MS = NEAR_MS, IDLE_MS = IDLE_MS }

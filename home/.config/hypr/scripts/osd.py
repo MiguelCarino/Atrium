@@ -38,7 +38,7 @@ screen-color's saved software brightness, as before -- and so is it on a
 panel whose backlight could not be written (backlight.driven() leaves it
 out), since screen-color then dims that one in software too.
 
-One `hyprctl monitors -j` per press, whatever it shows: the same answer
+One monitors request per press (on Hyprland's socket, no process), whatever it shows: the same answer
 places the pill and, for the "all screens" keys, names the focused screen
 whose brightness it shows. A held key repeats ~25 times a second, and
 asking twice would double the forks for nothing.
@@ -135,8 +135,40 @@ def read_volume(target):
     return (round(float(m[1]) * 100), bool(m[2])) if m else (None, False)
 
 
+def hypr_socket():
+    """Hyprland's request socket, or None (island.py's hypr_dir)."""
+    base = os.path.join(RUNTIME, "hypr")
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if not sig:
+        try:
+            sig = max(os.listdir(base), key=lambda d: os.path.getmtime(os.path.join(base, d)))
+        except (OSError, ValueError):
+            return None
+    return os.path.join(base, sig, ".socket.sock")
+
+
 def hypr_monitors():
-    """`hyprctl monitors -j` as a list ([] when it cannot be asked)."""
+    """`hyprctl monitors -j` as a list ([] when it cannot be asked) -- over
+    Hyprland's socket, the way hyprctl itself asks: a held key repeats ~25
+    times a second, and a hyprctl process per press was most of the pill's
+    cost. hyprctl only when the socket cannot be reached."""
+    path = hypr_socket()
+    if path:
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+                sock.settimeout(2)
+                sock.connect(path)
+                sock.sendall(b"j/monitors")
+                chunks = []
+                while True:
+                    data = sock.recv(65536)
+                    if not data:
+                        break
+                    chunks.append(data)
+            mons = json.loads(b"".join(chunks))
+            return mons if isinstance(mons, list) else []
+        except (OSError, ValueError):
+            pass
     try:
         out = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=2).stdout
         mons = json.loads(out)

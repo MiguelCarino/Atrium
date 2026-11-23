@@ -668,7 +668,7 @@ def _die_with_parent():
 
 def watch():
     """playerctl --follow emits a line whenever any player changes anything:
-    track, status, position after a seek. That is the whole point — pause now
+    track, status, art. That is the whole point — pause now
     shows up in the bar the moment it happens instead of up to two seconds
     later, and the 30 processes a minute the old poll cost are gone."""
     publish()
@@ -679,7 +679,13 @@ def watch():
     signal.signal(signal.SIGUSR1, lambda *_: threading.Thread(
         target=lambda: (drop_cache(), publish()), daemon=True).start())
 
-    fmt = SEP.join("{{" + field + "}}" for field in FIELDS)
+    # What the stream watches: FIELDS without position and length. With
+    # {{position}} in its format playerctl re-prints every second while
+    # anything plays (measured 2026-11-22: 11 lines in 5 s, one without),
+    # and each line cost a full re-query for a pill that only says
+    # Playing/Paused. mpris_state() still reads both when it queries.
+    fmt = SEP.join("{{" + field + "}}" for field in FIELDS
+                   if field not in ("position", "mpris:length"))
     while True:
         try:
             # waybar gives PR_SET_PDEATHSIG only to its direct children (this

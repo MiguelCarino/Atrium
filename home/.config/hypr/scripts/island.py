@@ -247,6 +247,7 @@ MAKO_MODE_CALLS = ("SetMode", "SetModes", "Reload")
 # never see it -- and the island mode keeps it invisible. Watched too.
 MAKO_RESTORE = "RestoreNotification"
 RESTORE_SETTLE_MS = 150
+MEASURE_MAX_S = 600           # a show re-measures the notch at least this often (notch_stale)
 MODES_SETTLE_MS = 250         # after makoctl mode / reload, before reading the modes again
 
 PRIORITY = ("record", "railguard", "timers", "notify", "media")
@@ -1579,6 +1580,10 @@ def daemon():
             self.bus_mon = None       # the monitor connection
             self.bus_owner = None     # mako's unique name on the bus
             self.pending = {}         # (caller, serial) -> (Notify args, monotonic)
+            # mako's modes and parsed rules, kept between notifications
+            # (mako_state); a mode or reload call on the bus drops them
+            self.mako_cache = None    # (modes, rules)
+            self.mako_settle = 0.0    # monotonic: no caching before this
             self.caller_pids = {}     # bus name -> [pid, parent pid, ...] (learn_pid)
             self.notif_images = {}    # id -> GdkPixbuf (the sender's image-data)
             self.mode_on = False      # we added mako's island mode
@@ -1919,7 +1924,7 @@ def daemon():
             prim = vis[order[0]]
             second = vis[order[1]] if len(order) > 1 else None
             self.want_slot("media" in vis and tucked(self.cfg))
-            if not self.get_visible():
+            if not self.get_visible() and self.notch_stale():
                 self.measure_notch(redraw=False)
             if prim["src"] == "media" and tucked(self.cfg) and not self.hovering:
                 self.render_mini(prim)
@@ -2091,6 +2096,7 @@ def daemon():
             if not got:
                 return
             width, _h, pixels = got
+            self.measured = (notch_text_sig(), time.monotonic())
             half = notch_half(pixels, width, dark=NOTCH_DARK if colour == BLACK else NOTCH_NEAR,
                               fill=rgb(colour), gap=MINI_SLOT if row else 0)
             if half is None or half < 120 or half > width // 2 - 8:
@@ -2101,6 +2107,20 @@ def daemon():
                 self.notch_w = w
                 if redraw and self.get_visible():
                     self.render()
+
+        def notch_stale(self):
+            """Whether showing should measure the notch first. It used to on
+            every show: one grim screencopy per notification after a quiet
+            spell (a blip on some setups, and a "screencast" event that
+            auto-dnd.py answered). The theme, the bar's css and the screens
+            re-measure on their own events; what changes while hidden is the
+            clock's text length (9:59 -> 10:00), so: when that changed, when
+            there is no width yet, or once MEASURE_MAX_S has passed."""
+            got = getattr(self, "measured", None)
+            if self.notch_w is None or got is None:
+                return True
+            sig, when = got
+            return sig != notch_text_sig() or time.monotonic() - when > MEASURE_MAX_S
 
         def keep(self):
             """The sources shown even with the ongoing pill off."""
@@ -2470,6 +2490,7 @@ def daemon():
 
         def drop_monitor(self, retry=False):
             conn, self.bus_mon = self.bus_mon, None
+            self.mako_cache = None        # no bus: a mode change would go unseen
             if conn is not None and not conn.is_closed():
                 try:
                     conn.close_sync(None)
@@ -2506,16 +2527,32 @@ def daemon():
             elif kind == "restored" and self.mode_on:
                 # once mako has taken the call and listed it again
                 self.debounce("restore", RESTORE_SETTLE_MS, self.adopt_listed)
-            elif kind == "modes" and self.queue:
-                # Do Not Disturb went on or off (or a filter, a reload): what
-                # mako would show now -- once mako has taken the call
-                self.debounce("modes", MODES_SETTLE_MS, self.revisit_notify)
+            elif kind == "modes":
+                # Do Not Disturb went on or off (or a filter, a reload): the
+                # cached modes and rules go, and nothing is cached again until
+                # mako has taken the call; then what mako would show now
+                self.mako_cache = None
+                self.mako_settle = now + MODES_SETTLE_MS / 1000
+                if self.queue:
+                    self.debounce("modes", MODES_SETTLE_MS, self.revisit_notify)
+
+        def mako_state(self):
+            """(modes or None, rules): makoctl mode and mako's parsed config.
+            Asked once and kept until a mode / reload call goes by on the bus
+            -- they used to be asked for every notification (a makoctl
+            process and a re-read of every mako file each time)."""
+            if self.mako_cache is not None:
+                return self.mako_cache
+            got = (mako_modes(), island_notify.mako_rules(MAKO_CONFIG))
+            if got[0] is not None and time.monotonic() >= self.mako_settle and self.bus_mon is not None:
+                self.mako_cache = got
+            return got
 
         def revisit_notify(self):
-            modes = mako_modes()
+            modes, rules = self.mako_state()
             if modes is None or not self.queue:
                 return
-            if island_notify.revisit(self.queue, modes, island_notify.mako_rules(MAKO_CONFIG)):
+            if island_notify.revisit(self.queue, modes, rules):
                 self.refresh_notify()
 
         def watch_mako(self):
@@ -2599,9 +2636,8 @@ def daemon():
             have shown it, whether it is the twin of a Railguard alert."""
             now = time.monotonic()
             item["dur"] = island_notify.duration(item, read_notify_conf())
-            modes = mako_modes() or ["default"]
-            item["visible"] = island_notify.mako_visible(item, modes,
-                                                         island_notify.mako_rules(MAKO_CONFIG))
+            modes, rules = self.mako_state()
+            item["visible"] = island_notify.mako_visible(item, modes or ["default"], rules)
             rail = self.acts.get("railguard")
             if item["visible"] and island_notify.is_railguard_twin(item, rail, now):
                 item["mood"] = rail.get("mood")

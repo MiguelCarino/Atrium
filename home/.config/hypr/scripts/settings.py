@@ -215,25 +215,25 @@ class SettingsView(Gtk.Box):
         self.stack.set_transition_duration(120)
         self.pack_start(self.stack, True, True, 0)
 
-        # buttons: the sidebar's (top pages only); pages: every page, tabs
-        # too; host: page id -> the sidebar page showing it; tabbed: a
-        # sidebar page with tabs -> (its inner stack, its tab chips, tabs).
+        # buttons: the sidebar's (top pages only); pages: the pages built so
+        # far; factories / scrolls: every page, tabs too -- a page is built
+        # the first time it shows (page()); host: page id -> the sidebar page
+        # showing it; tabbed: a sidebar page with tabs -> (its inner stack,
+        # its tab chips, tabs).
+        # Built on first show, not all ~60 here: building every page cost
+        # ~0.36 s before the window could appear (2026-11-22; the first GTK
+        # folder chooser alone, on the Projects page, ~0.16 s).
         self.buttons, self.pages, self.host, self.tabbed, self.metas = {}, {}, {}, {}, []
+        self.factories, self.scrolls = {}, {}
         self.current, self.first_match = None, None
         group = None
         found = discover()
         all_metas = [m for m, _ in found]
         for meta, factory in found:
-            try:
-                page = factory()
-            except Exception as exc:
-                print(f"settings: page {meta['id']} failed to build: {type(exc).__name__}: {exc}", file=sys.stderr)
-                continue
             key = meta["id"]
             scroll = Gtk.ScrolledWindow()
             scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            scroll.add(page.widget)
-            self.pages[key] = page
+            self.factories[key], self.scrolls[key] = factory, scroll
             self.metas.append(meta)
             parent = meta.get("parent")
             if parent in self.tabbed:                  # a tab of the page before it
@@ -330,11 +330,32 @@ class SettingsView(Gtk.Box):
     def title_of(self, key):
         return next((m["title"] for m in self.metas if m["id"] == key), key)
 
+    def page(self, key):
+        """The page object, built now if this is its first show; None when
+        it failed to build (the reason is shown in its place)."""
+        if key in self.pages:
+            return self.pages[key]
+        scroll = self.scrolls[key]
+        try:
+            page = self.factories[key]()
+            widget = page.widget
+        except Exception as exc:
+            print(f"settings: page {key} failed to build: {type(exc).__name__}: {exc}", file=sys.stderr)
+            page = None
+            widget = common.page_box()
+            widget.pack_start(dp.label(f"This page could not be built: {type(exc).__name__}: {exc}",
+                                       "ctl-sub"), False, False, 0)
+        self.pages[key] = page
+        scroll.add(widget)
+        scroll.show_all()
+        return page
+
     def show(self, key):
         """A page by id: a sidebar page, or a tab of one (its page shown on
         that tab)."""
-        if key not in self.pages:
+        if key not in self.factories:
             key = next(iter(self.buttons))
+        page = self.page(key)
         self.current = key
         host = self.host[key]
         self.stack.set_visible_child_name(host)
@@ -347,7 +368,8 @@ class SettingsView(Gtk.Box):
         if self.search.get_text().strip():
             self.filter()           # the matches' "active" mark follows too
         try:
-            self.pages[key].refresh()
+            if page is not None:
+                page.refresh()
         except Exception as exc:
             print(f"settings: page {key} failed to refresh: {type(exc).__name__}: {exc}", file=sys.stderr)
         try:
@@ -362,7 +384,7 @@ class SettingsView(Gtk.Box):
         the search. Returns a line to say on the command line, or ""."""
         if not arg:
             return ""
-        if arg in self.pages:
+        if arg in self.factories:
             self.search.set_text("")
             self.show(arg)
             return ""

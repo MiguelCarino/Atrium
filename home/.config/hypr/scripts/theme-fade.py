@@ -60,6 +60,7 @@ class Cover(Gtk.Window):
     def __init__(self, monitor, pixbuf, fader):
         super().__init__()
         self.pixbuf, self.fader = pixbuf, fader
+        self.surface = None
         GtkLayerShell.init_for_window(self)
         GtkLayerShell.set_namespace(self, "theme-fade")
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
@@ -87,7 +88,12 @@ class Cover(Gtk.Window):
         cr.paint()
         cr.set_operator(2)          # OVER
         cr.scale(w / self.pixbuf.get_width(), h / self.pixbuf.get_height())
-        Gdk.cairo_set_source_pixbuf(cr, self.pixbuf, 0, 0)
+        # The screenshot as a cairo surface once: setting the pixbuf as the
+        # source copied and converted every pixel of it on every frame of
+        # the fade, on every screen.
+        if self.surface is None:
+            self.surface = Gdk.cairo_surface_create_from_pixbuf(self.pixbuf, 1, None)
+        cr.set_source_surface(self.surface, 0, 0)
         cr.paint_with_alpha(self.fader.alpha)
         if not self.drawn:
             self.drawn = True

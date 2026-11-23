@@ -1,6 +1,6 @@
 """lua/edgejump.lua under luajit with a stand-in hl: the slow / fast polling
-(IDLE_MS everywhere, TICK_MS only near an edge it can jump across or while a
-push is being counted), the jump itself, and REACH from the input state
+(IDLE_MS everywhere, NEAR_MS near an edge it can jump across, TICK_MS only
+on it or while a push is being counted), the jump itself, and REACH from the input state
 (edge_reach=, Settings > Keyboard & mouse) and set_reach()."""
 import json
 import os
@@ -81,11 +81,13 @@ class EdgeJump(unittest.TestCase):
         self.assertEqual(out[0], out[1])
         self.assertEqual(int(out[0]), 150)
 
-    def test_fast_near_a_jumpable_edge_only(self):
-        # Near the dead stretch of the top edge: fast. Near the top edge under
-        # the upper screen (an open edge, Hyprland crosses it itself): slow.
-        out = self.run_lua("at(3300, 8) step() print(rate()) at(1000, 8) step() print(rate())")
-        self.assertEqual(out, ["10", "150"])
+    def test_quicker_near_a_jumpable_edge_only(self):
+        # Near the dead stretch of the top edge: NEAR_MS; on it: fast. Near
+        # the top edge under the upper screen (an open edge, Hyprland crosses
+        # it itself): slow.
+        out = self.run_lua("at(3300, 8) step() print(rate()) at(3300, 0) step() print(rate()) "
+                           "at(1000, 8) step() step() step() step() step() step() print(rate())")
+        self.assertEqual(out, ["40", "10", "150"])
 
     def test_pushing_jumps_across_the_gap(self):
         out = self.run_lua("""
@@ -121,7 +123,7 @@ class EdgeJump(unittest.TestCase):
             E.set_reach(0) at(3300, 0) step() print(rate())
             E.set_reach(600) at(3300, 8) step() print(rate())
         """)
-        self.assertEqual(out, ["50", "150", "150", "10"])
+        self.assertEqual(out, ["50", "150", "150", "40"])
 
     def test_the_handle_stops_both_timers(self):
         out = self.run_lua("""

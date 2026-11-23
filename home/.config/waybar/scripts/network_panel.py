@@ -382,7 +382,8 @@ class Network(panelui.Panel):
         apps_head.set_xalign(0)
         right.pack_start(apps_head, False, False, 0)
         self.sampler = netprocs.Sampler()
-        self.apps = ProcTable(["conn", "down", "up"], on_ended=self.refresh_apps)
+        self.apps = ProcTable(["conn", "down", "up"], on_ended=self.poll_soon)
+        self.reading = self.again = False   # a background read is under way (poll_soon)
         right.pack_start(self.apps.widget, False, False, 0)
         udp = Gtk.Label(label="rates count TCP only -- QUIC, uTP and\ngame (UDP) traffic reads low")
         udp.get_style_context().add_class("ctl-sub")
@@ -398,14 +399,41 @@ class Network(panelui.Panel):
         GLib.timeout_add(RATE_MS, self.rate_tick)
 
     def poll(self):
-        self.refresh()
-        self.refresh_apps()
+        self.poll_soon()
         return True
 
-    def refresh_apps(self):
+    def poll_soon(self, *_):
+        """The connections (nmcli) and the apps (ss) read in a thread, drawn
+        back on the GTK thread. They ran on it every POLL_MS: with
+        NetworkManager slow (just after resume) the card froze for up to
+        10 s at a time and took no clicks. One read at a time."""
+        if self.reading:
+            self.again = True       # a change landed mid-read: read once more after it
+            return
+        self.reading, self.again = True, False
+
+        def work():
+            try:
+                state, apps = read_state(), self.sampler()
+            except Exception:       # noqa: BLE001 -- the next poll tries again
+                state, apps = None, None
+            GLib.idle_add(self.drawn_back, state, apps)
+        threading.Thread(target=work, daemon=True).start()
+
+    def drawn_back(self, state, apps):
+        self.reading = False
+        if state is not None:
+            self.draw(*state)
+        if apps is not None:
+            self.show_apps(apps)
+        if self.again:
+            self.poll_soon()
+        return False
+
+    def show_apps(self, apps):
         self.apps.set([{"name": a["name"], "pids": a["pids"],
                         "values": [str(a["conns"]), netprocs.rate(a["down"]), netprocs.rate(a["up"])]}
-                       for a in self.sampler()])
+                       for a in apps])
 
     def rate_tick(self):
         self.stats.tick()
@@ -413,7 +441,9 @@ class Network(panelui.Panel):
 
     # -- state --------------------------------------------------------------
     def refresh(self):
-        wifi_on, conns = read_state()
+        self.draw(*read_state())
+
+    def draw(self, wifi_on, conns):
         self.wifi_on = wifi_on
         self.radio.set("Wi-Fi", "Radio on" if wifi_on else "Radio off", wifi_on)
 
@@ -456,7 +486,7 @@ class Network(panelui.Panel):
     def finished(self, row, ok, err):
         row.busy = False
         row.error = "" if ok else (err.removeprefix("Error: ") or "Failed")
-        self.refresh()
+        self.poll_soon()
         return False
 
     def toggle_radio(self, wanted):
