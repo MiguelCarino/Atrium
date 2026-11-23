@@ -217,6 +217,17 @@ RECONNECT_S = 2
 HYPR_EVENTS = ("fullscreen", "workspacev2", "focusedmonv2", "activewindowv2", "movewindowv2",
                "openwindow", "closewindow", "monitoraddedv2", "monitorremoved")    # what on_hypr reads
 POP_MS = 700                  # a new notification's pop (the island-pop animation)
+# The island comes down from the screen's top edge and goes back up by itself
+# (the "door", a revealer around everything), opaque all the way: Hyprland's
+# layer animation for it is off (lua/rules.lua island-no-anim). Hyprland's
+# slide faded the island in while it moved, so for a few frames the bar's
+# date/clock pills showed through it, right under the notification's own line
+# -- two rows of text in one place, which read as the notification arriving
+# twice (recorded 2026-11-22). In a still preset (calm) it just appears: a
+# fade would let the pills show through again.
+DOOR_MS = 220
+DISPLAY_CONF = os.path.join(STATE_DIR, "display.conf")
+STILL_PRESETS = ("calm",)     # lua/display.lua STILL
 PENDING_S = 10                # a Notify call waits this long for mako's reply (the id)
 CALLER_PIDS_MAX = 256         # bus names remembered (their process chains); then start over
 PID_ASK_MS = 250              # the bus's answer to "whose is this name", at most
@@ -231,6 +242,11 @@ NOTIF_NAME = "org.freedesktop.Notifications"
 NOTIF_PATH = "/org/freedesktop/Notifications"
 MAKO_IFACE = "fr.emersion.Mako"
 MAKO_MODE_CALLS = ("SetMode", "SetModes", "Reload")
+# makoctl restore (SUPER+SHIFT+R, Settings' "Bring back the last one"): mako
+# puts the last notification back without a Notify call, so the island would
+# never see it -- and the island mode keeps it invisible. Watched too.
+MAKO_RESTORE = "RestoreNotification"
+RESTORE_SETTLE_MS = 150
 MODES_SETTLE_MS = 250         # after makoctl mode / reload, before reading the modes again
 
 PRIORITY = ("record", "railguard", "timers", "notify", "media")
@@ -1133,6 +1149,20 @@ def notify_mascot(act, image, prefs):
     return ("mascot", (mood, badge))
 
 
+def still_preset(path=None):
+    """Whether the animation preset is a still one (anim= in display.conf);
+    an unreadable file is not."""
+    try:
+        with open(path or DISPLAY_CONF) as fh:
+            for line in fh:
+                key, sep, value = line.strip().partition("=")
+                if sep and key.strip() == "anim":
+                    return value.strip() in STILL_PRESETS
+    except OSError:
+        pass
+    return False
+
+
 def notify_act(item, waiting):
     """The "notify" activity for the queue's current item: critical ones
     drop below the bar by themselves (drops()); none of it has a deadline
@@ -1481,6 +1511,8 @@ def daemon():
         sig = body.get_type_string() if body is not None else ""
         if kind == Gio.DBusMessageType.METHOD_CALL and msg.get_interface() == MAKO_IFACE:
             # makoctl mode -a / -r / -t, makoctl reload: what mako hides changes
+            if msg.get_member() == MAKO_RESTORE:
+                return ("restored",)
             return ("modes",) if msg.get_member() in MAKO_MODE_CALLS else None
         if kind == Gio.DBusMessageType.METHOD_CALL:
             if msg.get_member() != "Notify" or sig != "(susssasa{sv}i)":
@@ -1580,7 +1612,27 @@ def daemon():
             box.connect("button-press-event", self.on_press)
             box.connect("enter-notify-event", self.on_enter)
             box.connect("leave-notify-event", self.on_leave)
-            self.add(box)
+            # the door (DOOR_MS): everything slides down from the top edge
+            self.door = Gtk.Revealer()
+            self.door.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
+            self.door.set_transition_duration(DOOR_MS)
+            self.door.connect("notify::child-revealed", self.on_door)
+            self.closing = False
+            # Under the door, a 1-px see-through strip that is always there.
+            # A window whose only content is a shut revealer has nothing to
+            # draw, so Hyprland sends it no frames and the revealer's clock
+            # never ticks: it maps empty and never opens (tested 2026-11-22).
+            # Below the card, not above it, so the card stays where the
+            # notch is measured.
+            frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            self.keepalive = Gtk.DrawingArea()
+            self.keepalive.set_size_request(-1, 1)
+            frame.pack_start(self.door, False, False, 0)
+            frame.pack_start(self.keepalive, False, False, 0)
+            self.add(frame)
+            self.door.add(box)
+            frame.show()
+            self.keepalive.show()
             self.outer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
             box.add(self.outer)
             self.card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
@@ -1599,6 +1651,7 @@ def daemon():
             self.mini.pack_start(self.mini_image, True, True, 0)
             self.mini.pack_start(self.mini_glyph, True, True, 0)
             self.mini.connect("size-allocate", self.apply_input)
+            self.door.connect("size-allocate", self.apply_input)
             self.outer.pack_end(self.mini, False, False, 0)
             self.mini.set_no_show_all(True)
             self.input_widget = None
@@ -1669,6 +1722,7 @@ def daemon():
                 w.set_valign(Gtk.Align.CENTER)
                 self.card.pack_end(w, False, False, 0)
             box.show_all()
+            self.door.show()          # the window's own show() maps only the window
 
         def pixbuf(self, kind, value, size):
             """A mascot (by mood) or a cover file at `size` px; None when it
@@ -1859,7 +1913,7 @@ def daemon():
                 self.cancel("measure")
                 self.hovering = False
                 self.want_slot(False)
-                self.hide()
+                self.close_door()
                 return
             order = lead(vis)
             prim = vis[order[0]]
@@ -1936,8 +1990,7 @@ def daemon():
                 sctx = self.second_glyph.get_style_context()
                 (sctx.add_class if sv and sv["glyph_cls"] else sctx.remove_class)("island-rec-dot")
 
-            if not self.get_visible():
-                self.show()
+            self.open_door()
             self.resize(1, 1)         # shrink to the content (a layer surface keeps its size)
             if v["clock"] and not self.ids.get("tick"):
                 self.ids["tick"] = GLib.timeout_add_seconds(1, self.on_tick)
@@ -1968,8 +2021,7 @@ def daemon():
                 # (restyle) and the screens (relook).
                 self.clock_sig = notch_text_sig()
                 self.ids["measure"] = GLib.timeout_add_seconds(CLOCK_CHECK_S, self.on_measure)
-            if not self.get_visible():
-                self.show()
+            self.open_door()
             self.resize(1, 1)
             self.set_input(self.mini)
 
@@ -1979,16 +2031,18 @@ def daemon():
 
         def apply_input(self, *_):
             """Where the pointer counts: the mini thumbnail only, or (None)
-            the whole window."""
+            the card behind the door. Nowhere while the door goes up, so the
+            vanishing card never swallows a click meant for what is under it,
+            and never the 1-px keepalive strip below the door."""
             gw = self.get_window()
             if gw is None:
                 return
+            if self.closing:
+                gw.input_shape_combine_region(cairo.Region(), 0, 0)
+                return
             w = self.input_widget
             if w is None or not w.get_visible():
-                # The whole window (None is refused here; the surface clips
-                # a larger rectangle to itself).
-                gw.input_shape_combine_region(cairo.Region(cairo.RectangleInt(0, 0, 1 << 14, 1 << 14)), 0, 0)
-                return
+                w = self.door
             a = w.get_allocation()
             gw.input_shape_combine_region(
                 cairo.Region(cairo.RectangleInt(a.x, a.y, a.width, a.height)), 0, 0)
@@ -2070,6 +2124,62 @@ def daemon():
 
         def on_revealed(self, *_):
             if not self.revealer.get_child_revealed():
+                self.resize(1, 1)
+
+        # -- the door: coming down and going back up (DOOR_MS) -----------------------------
+        def open_door(self):
+            """Show the island: mapped with the door shut, then opened once
+            it is on screen (a revealer set before its window maps would
+            jump straight open). Opening while it is going up turns it back.
+            In a still preset (calm) it just appears and goes: no slide, and
+            no fade either -- a fade is what let the clock show through."""
+            was_closing, self.closing = self.closing, False
+            if self.get_visible():
+                if not was_closing and self.ids.get("door"):
+                    return          # mapped a moment ago: go() opens it
+                self.cancel("door")     # going up: shut() must not hide it now
+                self.door.set_reveal_child(True)
+                self.apply_input()
+                return
+            self.door.set_transition_duration(0)
+            self.door.set_reveal_child(False)
+            self.door.set_transition_duration(0 if still_preset() else DOOR_MS)
+            self.show()
+
+            def go():
+                self.ids["door"] = None
+                if self.get_visible() and not self.closing:
+                    self.door.set_reveal_child(True)
+                return False
+            self.cancel("door")
+            self.ids["door"] = GLib.timeout_add(16, go)
+
+        def close_door(self):
+            """Hide the island: the door goes up, then the window unmaps
+            (on_door). Already shut or going: nothing to do."""
+            if not self.get_visible() or self.closing:
+                return
+            self.cancel("door")
+            if not self.door.get_child_revealed() and not self.door.get_reveal_child():
+                self.hide()
+                return
+            self.closing = True
+            self.apply_input()
+            self.door.set_reveal_child(False)
+
+            def shut():
+                # in case the revealer's clock stalls on the way up: never
+                # leave an empty island mapped
+                self.ids["door"] = None
+                self.on_door(force=True)
+                return False
+            self.ids["door"] = GLib.timeout_add(DOOR_MS + 200, shut)
+
+        def on_door(self, *_, force=False):
+            if self.closing and (force or not self.door.get_child_revealed()):
+                self.closing = False
+                self.cancel("door")
+                self.hide()
                 self.resize(1, 1)
 
         def place(self, monitors=None):
@@ -2300,7 +2410,7 @@ def daemon():
             rules = [f"type='method_call',interface='{NOTIF_NAME}',member='Notify'",
                      f"type='signal',interface='{NOTIF_NAME}',member='NotificationClosed'"]
             rules += [f"type='method_call',interface='{MAKO_IFACE}',member='{m}'"
-                      for m in MAKO_MODE_CALLS]
+                      for m in MAKO_MODE_CALLS + (MAKO_RESTORE,)]
             if owner:
                 rules.append(f"type='method_return',sender='{owner}'")
             self.bus_mon, self.bus_owner = conn, owner
@@ -2329,6 +2439,11 @@ def daemon():
                       file=sys.stderr, flush=True)
                 return
             self.mode_on = True
+            self.adopt_listed()
+
+        def adopt_listed(self):
+            """Whatever mako lists that the queue does not have comes over:
+            at start, and after a restore."""
             try:
                 listed = json.loads(makoctl("list", "-j") or "[]")
             except ValueError:
@@ -2388,6 +2503,9 @@ def daemon():
                 if island_notify.remove(self.queue, ev[1]):
                     self.notif_images.pop(ev[1], None)
                     self.refresh_notify()
+            elif kind == "restored" and self.mode_on:
+                # once mako has taken the call and listed it again
+                self.debounce("restore", RESTORE_SETTLE_MS, self.adopt_listed)
             elif kind == "modes" and self.queue:
                 # Do Not Disturb went on or off (or a filter, a reload): what
                 # mako would show now -- once mako has taken the call

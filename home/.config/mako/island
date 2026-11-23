@@ -12,13 +12,18 @@
 # invisible=1 only stops the popup: mako still owns
 # org.freedesktop.Notifications, keeps every notification in `makoctl list`
 # (so actions and dismiss work by id) and in the history (the bell's panel).
-# default-timeout=0: the island decides how long each one shows (its queue
-# shows them one after the other) and dismisses it into the history then.
-# An app's own expire timeout still holds. The sound sections (low urgency,
-# Do Not Disturb) come earlier and still apply.
+# default-timeout=0 and ignore-timeout=1: the island alone decides how long
+# each one shows (its queue shows them one after the other, honouring an
+# app's own expire timeout from the time it shows -- island_notify.duration)
+# and dismisses it into the history then. Without ignore-timeout mako ran the
+# app's timeout too, from arrival: a notification waiting its turn in the
+# queue expired before it ever showed, and a hovered one vanished under the
+# pointer. The sound sections (low urgency, Do Not Disturb) come earlier and
+# still apply.
 #
 # Here, AFTER generated/settings, so these lines beat its [urgency=...]
 # timeouts: mako applies criteria in file order, later ones winning.
 [mode=island]
 invisible=1
 default-timeout=0
+ignore-timeout=1

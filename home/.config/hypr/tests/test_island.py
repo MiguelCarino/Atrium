@@ -736,5 +736,28 @@ class EventHelper(unittest.TestCase):
         self.assertEqual((got[1]["src"], got[1]["mood"]), ("railguard", "relieved"))
 
 
+class StillPreset(unittest.TestCase):
+    """still_preset(): in calm the island appears without the door's slide.
+    Its list must be lua/display.lua's STILL table."""
+
+    def test_list_matches_display_lua(self):
+        import re
+        with open(os.path.join(os.path.dirname(helpers.SCRIPTS), "lua", "display.lua")) as f:
+            m = re.search(r"^local STILL = \{([^}]*)\}", f.read(), re.M)
+        self.assertIsNotNone(m)
+        lua = set(re.findall(r"([A-Za-z_]+)\s*=\s*true", m.group(1)))
+        self.assertEqual(lua, set(isl.STILL_PRESETS))
+
+    def test_reads_display_conf(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "display.conf")
+            for text, want in (("anim=calm\n", True), ("anim=fancy\n", False),
+                               ("theme=aero\n", False)):
+                with open(path, "w") as f:
+                    f.write(text)
+                self.assertIs(isl.still_preset(path), want, text)
+            self.assertIs(isl.still_preset(os.path.join(d, "missing")), False)
+
+
 if __name__ == "__main__":
     unittest.main()

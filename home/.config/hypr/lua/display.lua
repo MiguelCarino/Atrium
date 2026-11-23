@@ -304,8 +304,9 @@ end
 
 -- ---- Layers: the bar, its panels, the launcher, notifications ----
 -- Declared here, after every rule in lua/rules.lua, so they win a tie with
--- the island-slide rule there (wofi-glass only frosts and dims, it sets no
--- animation any more); created once per Lua state
+-- any there (wofi-glass only frosts and dims, it sets no animation any more;
+-- none of these matches the island, whose rule there is island-no-anim);
+-- created once per Lua state
 -- and only switched with set_enabled, like the theme rules below.
 --
 --   panels         the bar's cards (waybar-panel, scripts/panelui.py):
@@ -316,7 +317,7 @@ end
 --                  arriving, 80% as it growing
 --   notifications  mako sits in the top-right corner: it slides in from the
 --                  right edge and back out
---   the island     keeps rules.lua's slide from the top edge
+--   the island     none: it slides itself (rules.lua island-no-anim)
 --   the dock       scripts/dock.py's dock and taskbar slide in from the edge
 --                  they sit on and back out (an auto-hiding dock stepping
 --                  away and coming back); its window previews pop in from
@@ -326,8 +327,9 @@ end
 --                  nor is the hidden dock's hot edge (dock-edge), a 3px
 --                  strip nobody sees
 --
--- In a STILL preset (calm) every one of them, the island included, fades
--- in place instead -- reduce motion means nothing slides or pops.
+-- In a STILL preset (calm) every one of them fades in place instead --
+-- reduce motion means nothing slides or pops. Not the island: a fade is what
+-- let the clock show through it, so in calm it just appears (island.py).
 --
 -- xray: the bar sits in its own reserved strip, where nothing but the
 -- wallpaper is ever behind it, so it can blur the wallpaper alone -- which
@@ -357,7 +359,8 @@ local LAYER_RULES = {
     { name = "anim-dock-edge",      always = true,
       match = { namespace = "^(dock-edge)$" }, no_anim = true },
     { name = "anim-layers-still",   motion = false,
-      match = { namespace = "^(waybar-.*|wofi|launcher|notifications)$" }, animation = "fade" },
+      -- every waybar-* but waybar-island (RE2 has no lookahead)
+      match = { namespace = "^(waybar-([^i]|i[^s]).*|wofi|launcher|notifications)$" }, animation = "fade" },
 }
 local layer_rules = {}      -- name -> HL rule
 
