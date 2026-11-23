@@ -77,7 +77,7 @@ class Xkb(unittest.TestCase):
         self.assertEqual(set(dict(ins.options("caps", CAT))), {"caps:escape", "ctrl:nocaps"})
 
     def test_say_keys(self):
-        self.assertEqual(ins.say_keys("Win+Space"), "Super+Space")
+        self.assertEqual(ins.say_keys("Win+Space"), "SUPER+Space")
 
 
 class Check(unittest.TestCase):

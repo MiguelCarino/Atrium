@@ -62,7 +62,7 @@ BOTH = [("clock", "", "Clock",
         ("weather", "", "Weather",
          "the temperature; click: the forecast. On the taskbar, or on the dock with the top bar off"),
         ("workspaces", "\uf24d", "Workspaces",
-         "the one in front; click: every window (Super+D). On the taskbar after the start "
+         "the one in front; click: every window (SUPER+D). On the taskbar after the start "
          "button, or a tile on the dock with the top bar off (scroll: the next one)"),
         ("notifications", "\uf0f3", "Notifications",
          "the bell and the unread count; click: the notifications, right-click: Do Not "

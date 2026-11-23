@@ -163,7 +163,7 @@ class Page:
         for key, icon, title, sub in SOURCES:
             grid, _sub = self.switch_row(key, icon, title, sub)
             w.pack_start(grid, False, False, 0)
-        w.pack_start(wrapped("It hides in full screen and while a game runs."), False, False, 0)
+        w.pack_start(wrapped("In full screen and while a game runs it shows only notifications (Do Not Disturb is what quiets those)."), False, False, 0)
 
         self.more = details(label="Details")  # noqa: F405
         self.more_words = wrapped("")

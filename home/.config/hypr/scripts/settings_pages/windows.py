@@ -197,7 +197,7 @@ class Page:
         hint = dp.label("Focus follows mouse: Input  ·  animations: Effects  ·  border colours: Theme", "ctl-sub")
         hint.set_line_wrap(True)
         w.pack_start(hint, False, False, 0)
-        w.pack_start(links_row(link("Open Input", lambda: spawn(SETTINGS, "input")),
+        w.pack_start(links_row(link("Open Keyboard & mouse", lambda: spawn(SETTINGS, "input")),
                                link("Open Effects", lambda: spawn(SETTINGS, "effects")),
                                link("Open Theme", lambda: spawn(SETTINGS, "theme"))), False, False, 0)
 

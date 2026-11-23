@@ -672,8 +672,9 @@ window#waybar.empty #window {
     padding-left: 12px;
     padding-right: 12px;
     border-radius: 3px 12px 3px 12px;
-    /* The elapsed time is a readout, like the clock: monospace, so the pill
-       does not twitch in width as the seconds tick. */
+    /* The elapsed time is a readout, like the clock: tabular figures (the
+       "tnum" every rule gets from * above), so the pill does not twitch in
+       width as the seconds tick. */
     font-family: "IBM Plex Sans", "Font Awesome 6 Free Solid", sans-serif;
     font-weight: normal;
     color: @text-bright;
@@ -1153,7 +1154,13 @@ window#waybar.empty #window {
 }
 #custom-keepawake:hover,
 #custom-mempressure:hover,
-#custom-bluetooth:hover {
+#custom-bluetooth:hover,
+#custom-doctor:hover,
+#custom-tasks:hover,
+#custom-drives:hover,
+#custom-printing:hover,
+#custom-phone:hover,
+#language:hover {
     background-color: @surface-hover;
     border-color: @edge-lit;
 }

@@ -2767,7 +2767,7 @@ def daemon():
                 b.set_relief(Gtk.ReliefStyle.NONE)
                 b.set_can_focus(False)
                 cls(b, "dock-ws")
-                b.set_tooltip_text(f"Workspace {name} -- click: every window (Super+D)")
+                b.set_tooltip_text(f"Workspace {name} -- click: every window (SUPER+D)")
                 b.connect("clicked", lambda *_: spawn(*OVERVIEW_ARGV))
                 self.ws_box.pack_start(b, False, False, 0)
             self.ws_box.show_all()

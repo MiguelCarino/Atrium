@@ -17,10 +17,18 @@
 --   lua/display.lua     runtime look: the desktop theme's Hyprland half
 --                       (~/.config/themes/), animation presets, screen
 --                       filter, accent
+--   lua/mpvframe.lua    the mpv frame preset's window rules (after display)
+--   lua/pip.lua         the live picture-in-picture mirror's rules
+--   lua/focusguard.lua  focus blocks' dim rules (focus-guard.py loads it too)
 --   lua/binds.lua       every bind and the resize submap, except ALT+SHIFT+G
+--   lua/overview.lua    the window overview: live previews in a grid (hyprview)
+--   lua/cube.lua        cube workspace switching (hypr-cube)
 --   lua/gamemode.lua    ALT+SHIFT+G, gamemode on/off, Steam auto-gamemode hooks
+--   lua/edgejump.lua    the cursor crosses gaps between screens
 --   lua/nightlight.lua  the timers that run scripts/nightlight.sh
 --   lua/autostart.lua   hl.on("hyprland.start"): daemons, bar, wallpapers
+-- and, loaded by the modules that need them: workspaces, input, userbinds,
+-- accessibility, ambient, batterysaver, hosts/<host>.
 --
 -- ALT+SHIFT+H opens this file and every module as tabs in cosmic-edit.
 --
@@ -49,8 +57,11 @@
 -- stops the load at that point exactly as it used to; `hyprctl configerrors`
 -- names the module and line.
 --
--- Modules talk to each other ONLY through lua/shared.lua. The one deliberate
--- global is nightlight_timers (lua/nightlight.lua explains why).
+-- Modules mostly talk through lua/shared.lua; where one needs another's
+-- state they require it directly (rules -> monitors, workspaces; gamemode ->
+-- batterysaver, mpvframe; display -> gamemode; input -> edgejump). The
+-- deliberate globals are handles for `hyprctl eval`: nightlight_timers,
+-- edgejump_timer and userbinds (each module says why).
 
 ---@module 'hl'
 

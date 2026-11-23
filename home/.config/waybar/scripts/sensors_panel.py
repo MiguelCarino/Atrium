@@ -81,7 +81,7 @@ GPU_APP_ROWS = 10           # the GPU's table has the whole right column
 # that, swapoff makes the kernel kill processes instead. Only offered while
 # available RAM covers the swap in use plus this much to spare.
 SWAP_HEADROOM = 1 << 30
-SWAP_ARM_SECONDS = 4
+SWAP_ARM_SECONDS = panelui.ARM_SECONDS
 SWAP_RESULT_SECONDS = 8
 
 
@@ -426,8 +426,8 @@ class MemorySection:
         else:
             button.set_tooltip_text("Move swap back into RAM (swapoff + swapon, asks for your password)")
         if armed and not self.swap_clearing:
-            button.get_style_context().add_class("active")
-            button.get_child().set_markup(f"<span foreground='{themecolors.hex('danger', '#ff2a6d')}'>Sure?</span>")
+            button.get_style_context().add_class("armed")      # panelui.Armed's look
+            button.set_label(panelui.SURE)
         button.connect("clicked", lambda _b: self.clear_swap())
         return button
 

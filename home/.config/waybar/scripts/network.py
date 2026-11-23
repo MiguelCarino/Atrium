@@ -434,7 +434,7 @@ def _pill_text(iface, v4, wifi_signal, wifi):
         pct = signal_percent(wifi_signal)
         text = "Wi-Fi%s %s" % ("" if pct is None else " (%d%%)" % pct, ICON_WIFI)
     elif v4:
-        text = "%s %s" % (v4, "\U0001f310")
+        text = "%s %s" % (v4, ICON_ETHERNET)
     else:
         text = "%s (no IP) %s" % (iface, ICON_LINK)
     return {"text": text, "class": "connected"}
@@ -548,7 +548,7 @@ def build(iface, gateway, prev, cur, elapsed):
             pass
         text = "Wi-Fi%s %s" % (pct, ICON_WIFI)
     elif v4:
-        text = "%s %s" % (v4[0], "\U0001f310")
+        text = "%s %s" % (v4[0], ICON_ETHERNET)
     else:
         text = "%s (no IP) %s" % (iface, ICON_LINK)
 

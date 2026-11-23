@@ -745,7 +745,7 @@ COMMANDS = [
 ] + [
     ("Check for updates", "the updates pill checks now (dnf, flatpak)", "system-software-update",
      [os.path.join(HYPR, "software-updates.py"), "check"]),
-    ("Next keyboard layout", "(Super+Space by default)", "input-keyboard",
+    ("Next keyboard layout", "(SUPER+Space by default)", "input-keyboard",
      [os.path.join(HYPR, "input-settings.py"), "layout", "next"]),
     ("Restore the last notification", "bring back the one just dismissed", "preferences-system-notifications",
      [os.path.join(HYPR, "notify-settings.py"), "restore"]),

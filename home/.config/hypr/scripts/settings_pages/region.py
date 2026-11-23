@@ -143,7 +143,7 @@ class Page:
         # "Use my weather place" hands it the weather pill's place through
         # `region.py alerts-place-from-weather`, which asks emergency-alerts.py.
         alerts, self.alerts_sub = row("", "Emergency alerts place", "",
-                                      link("Open Alerts", lambda: spawn(SETTINGS, "alerts")))
+                                      link("Open Emergency alerts", lambda: spawn(SETTINGS, "alerts")))
         w.pack_start(alerts, False, False, 0)
         self.alerts_note = ""       # what the last "Use my weather place" said
         # A new country also resets the Alerts page's sources and language to

@@ -18,7 +18,7 @@
    accent; it redefines PALETTE names for colour and repeats selectors for
    everything else. No rule below writes a colour literal. Colours the panels
    DRAW (cairo graphs, Pango markup) are not CSS: they come from the theme's
-   theme.conf color.* keys through generated/colors.conf (panelui.color()).
+   theme.conf color.* keys through generated/colors.conf (themecolors.hex() / .rgb()).
    =========================================================================== */
 
 /* --- PALETTE 1: hues. @cyan is the ACCENT role (generated/accent.css

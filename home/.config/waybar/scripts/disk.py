@@ -28,7 +28,7 @@ import sys
 WARNING, CRITICAL = 85, 95
 COLUMNS = ("NAME,PATH,MODEL,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINTS,"
            "FSSIZE,FSUSED,TRAN,RM")
-GLYPH = "⽥"            # ⽥, what the pill has always shown
+GLYPH = "\uf0a0"       # Font Awesome hard-drive (it was ⽥, a CJK radical)
 ALERT = ""            # Font Awesome triangle-exclamation
 
 

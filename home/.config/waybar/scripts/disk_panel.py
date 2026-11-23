@@ -45,7 +45,6 @@ from gi.repository import GLib, Gtk  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import panelui  # noqa: E402
-import themecolors  # noqa: E402
 from disk import (CRITICAL, WARNING, human, mountpoints, percent,  # noqa: E402
                   read_disks)
 
@@ -54,7 +53,7 @@ SHADER_CACHE = os.path.join(HERE, "shader_cache.py")
 SHADER_ROWS = 12            # biggest per-game caches listed (the right column is tall)
 BIG_FILES = os.path.join(HERE, "big_files.py")
 BIG_ROWS = 4                # biggest files listed per drive
-ARM_SECONDS = 4
+ARM_SECONDS = panelui.ARM_SECONDS    # the two-click rule's time, as everywhere
 FILE_MANAGER = "nautilus"
 TRANSPORT = {"nvme": "NVMe", "sata": "SATA", "usb": "USB", "ata": "ATA"}
 
@@ -352,9 +351,8 @@ class Disks(panelui.Panel):
         gone = Gtk.Button(label="Delete for good")
         gone.get_style_context().add_class("dev-pick")
         if armed:
-            gone.get_style_context().add_class("active")
-            gone.get_child().set_markup(
-                f"<span foreground='{themecolors.hex('danger', '#ff2a6d')}'>Sure? Gone for good</span>")
+            gone.get_style_context().add_class("armed")      # panelui.Armed's look
+            gone.set_label("Sure? Gone for good")
         gone.connect("clicked", lambda _b: self.do_delete(path, True))
         buttons.pack_start(gone, False, False, 0)
         cancel = Gtk.Button(label="Cancel")
@@ -468,8 +466,7 @@ class Disks(panelui.Panel):
             button.get_style_context().add_class("dev-pick")
             button.set_sensitive(not busy and self.working is None and size > 0)
             if key in self.armed:
-                button.get_style_context().add_class("active")
-                button.get_child().set_markup(f"<span foreground='{themecolors.hex('danger', '#ff2a6d')}'>Sure?</span>")
+                button.get_style_context().add_class("armed")
             button.connect("clicked", lambda _b, k=key: self.clear_shader(k))
             self.shaders.attach(button, 2, i, 1, 1)
         self.shaders.show_all()

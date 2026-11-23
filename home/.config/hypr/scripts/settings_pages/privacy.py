@@ -303,10 +303,10 @@ class Page:
 
         # -- location -------------------------------------------------------------
         w.pack_start(heading("YOUR LOCATION"), False, False, 0)
-        grid, self.weather_sub = row("\uf6c4", "Weather", "", link("Open Region", lambda: spawn(SETTINGS, "region")))
+        grid, self.weather_sub = row("\uf6c4", "Weather", "", link("Open Date & region", lambda: spawn(SETTINGS, "region")))
         w.pack_start(grid, False, False, 0)
         grid, self.alerts_sub = row("\uf071", "Emergency alerts", "",
-                                    link("Open Alerts", lambda: spawn(SETTINGS, "alerts")))
+                                    link("Open Emergency alerts", lambda: spawn(SETTINGS, "alerts")))
         w.pack_start(grid, False, False, 0)
         note = dp.label("Both use the place you typed in, never the location service.", "ctl-sub")
         note.set_line_wrap(True)

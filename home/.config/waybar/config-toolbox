@@ -188,7 +188,7 @@
     // Static text from exec: waybar hides a custom module whose exec prints nothing.
     "custom/keybinds": {
         "tooltip": false,
-        "exec": "echo '{\"text\": \"\", \"tooltip\": \"Keyboard shortcuts  (Super+F1)\"}'",
+        "exec": "echo '{\"text\": \"\", \"tooltip\": \"Keyboard shortcuts  (SUPER+F1)\"}'",
         "return-type": "json",
         "interval": "once",
         "format": "{}   Shortcuts",
@@ -200,7 +200,7 @@
     // screens, theme, emergency alerts, devices, system. Folds this away.
     "custom/settings": {
         "tooltip": false,
-        "exec": "echo '{\"text\": \"\uf013\", \"tooltip\": \"Settings  (Super+I)\"}'",
+        "exec": "echo '{\"text\": \"\uf013\", \"tooltip\": \"Settings  (SUPER+I)\"}'",
         "return-type": "json",
         "interval": "once",
         "format": "{}   Settings",

@@ -307,7 +307,7 @@ class Network(unittest.TestCase):
     def test_pill(self):
         net = self.net
         self.assertEqual(net.pill(None, "")["class"], "disconnected")
-        self.assertEqual(net.pill("enp7s0", "10.0.0.2/24")["text"], "10.0.0.2/24 \U0001f310")
+        self.assertEqual(net.pill("enp7s0", "10.0.0.2/24")["text"], "10.0.0.2/24 \uf796")
         self.assertIn("(96%)", net.pill("wlp6s0", "", "-52 dBm", wifi=True)["text"])
         self.assertNotIn("tooltip", net.pill("enp7s0", "10.0.0.2/24"))
 

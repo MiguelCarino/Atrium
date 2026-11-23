@@ -250,7 +250,7 @@ class Page:
         w.pack_start(heading("CLOCK AND DATE"), False, False, 0)
         grid, _sub = row("", "Time and date format",
                          "set on Date, time & region",
-                         link("Open Region", lambda: spawn(SETTINGS, "region")))
+                         link("Open Date & region", lambda: spawn(SETTINGS, "region")))
         w.pack_start(grid, False, False, 0)
 
     # -- building blocks -------------------------------------------------------------

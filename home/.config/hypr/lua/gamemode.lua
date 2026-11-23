@@ -312,7 +312,7 @@ hl.on("window.open",  steam_hide)
 hl.on("window.class", steam_hide)
 
 -- Only Steam lives on special:steam. Any other window that opens while the
--- overlay is showing (Super+Ctrl+G, or left open after a game) lands inside
+-- overlay is showing (mainMod+CTRL+G, or left open after a game) lands inside
 -- it, and a special workspace stays drawn over every workspace you switch to:
 -- on 2026-11-20 Firefox, Files and two image viewers sat in front of every
 -- workspace on the primary. Such a window goes to the regular workspace on

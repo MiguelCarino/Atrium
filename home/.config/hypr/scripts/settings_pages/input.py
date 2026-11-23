@@ -42,7 +42,7 @@ INPUT = os.path.join(HYPR, "input-settings.py")
 
 # The layout-switch keys most people pick, as chips; every other xkb switch
 # is in the "Other key" list under them.
-SWITCH_CHIPS = [("grp:win_space_toggle", "Super+Space"), ("grp:ctrl_shift_toggle", "Ctrl+Shift"),
+SWITCH_CHIPS = [("grp:win_space_toggle", "SUPER+Space"), ("grp:ctrl_shift_toggle", "Ctrl+Shift"),
                 ("grp:shift_caps_toggle", "Shift+Caps Lock"), ("grp:shifts_toggle", "Both Shifts"),
                 ("grp:caps_toggle", "Caps Lock"), ("grp:menu_toggle", "Menu key"), ("", "No key")]
 CAPS_CHIPS = [("", "Caps Lock"), ("caps:escape", "Escape"), ("ctrl:nocaps", "Ctrl"),
@@ -54,9 +54,9 @@ COMPOSE_CHIPS = [("", "None"), ("compose:menu", "Menu key"), ("compose:rctrl", "
 ACCEL_CHIPS = [("adaptive", "Adaptive"), ("flat", "Flat")]
 FOCUS_CHIPS = [("1", "Follows the mouse"), ("2", "Click; scroll follows the mouse"), ("0", "Click to focus")]
 MOD_CHIPS = [("ALT", "Alt (default)"), ("SUPER", "Super")]
-MOD_SUB = {"ALT": "Alt+Q terminal, Alt+1..9 workspaces, Alt+arrows focus... The Super keys "
+MOD_SUB = {"ALT": "ALT+Q terminal, ALT+1..9 workspaces, ALT+arrows focus... The Super keys "
                   "(session, screens, tools) stay on Super.",
-           "SUPER": "Super+Q terminal, Super+1..9 workspaces... The keys that were already Super "
+           "SUPER": "SUPER+Q terminal, SUPER+1..9 workspaces... The keys that were already Super "
                     "keep Super too, so some combinations now do two things (below)."}
 FOCUS_SUB = {"1": "The window under the pointer gets the keyboard.",
              "2": "A click focuses; the wheel scrolls whatever is under the pointer.",
@@ -373,7 +373,7 @@ class Page:
             + warn).strip())
         ims = st.get("input_methods") or []
         self.im_sub.set_text(("  ·  ".join(m["label"] + (" (on)" if m["active"] else "") for m in ims)
-                              + "  ·  Super+Space reaches it after the last layout") if ims else "none set up")
+                              + "  ·  SUPER+Space reaches it after the last layout") if ims else "none set up")
         # typing
         for key, s in self.sliders.items():
             try:

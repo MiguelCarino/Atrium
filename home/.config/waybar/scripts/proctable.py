@@ -21,9 +21,9 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-import themecolors  # noqa: E402  (the "Sure?" colour; scripts/ is on sys.path via the panel)
+import panelui  # noqa: E402  (the two-click rule: ARM_SECONDS, SURE, the .armed look)
 
-ARM_SECONDS = 4
+ARM_SECONDS = panelui.ARM_SECONDS    # the two-click rule's time, as everywhere
 PROTECTED = {"Hyprland", "Xwayland", "waybar", "waybar-toolbox", "pipewire",
              "wireplumber", "pipewire-pulse", "systemd", "systemd-journald",
              "systemd-resolved", "NetworkManager", "dbus-broker", "hyprpaper", "mako",
@@ -84,8 +84,8 @@ class ProcTable:
             button = Gtk.Button(label="End")
             button.get_style_context().add_class("dev-pick")
             if armed:
-                button.get_style_context().add_class("active")
-                button.get_child().set_markup(f"<span foreground='{themecolors.hex('danger', '#ff2a6d')}'>Sure?</span>")
+                button.get_style_context().add_class("armed")   # panelui.Armed's look
+                button.set_label(panelui.SURE)
             button.connect("clicked", lambda _b, rw=row: self.end(rw))
             self.widget.attach(button, len(self.headers) + 1, r, 1, 1)
         self.widget.show_all()

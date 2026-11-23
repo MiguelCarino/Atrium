@@ -172,7 +172,7 @@ class Keybinds(panelui.Panel):
         title.set_name("kb-title")
         title.set_xalign(0)
         header.pack_start(title, True, True, 0)
-        hint = Gtk.Label(label="Super+F1 · change them in Settings (Super+I) · click to close")
+        hint = Gtk.Label(label="SUPER+F1 · change them in Settings (SUPER+I) · click to close")
         hint.set_name("kb-hint")
         header.pack_end(hint, False, False, 0)
         self.card.pack_start(header, False, False, 0)

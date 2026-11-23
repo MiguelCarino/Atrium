@@ -26,7 +26,7 @@ page's only state, and it is not a setting: it resets when the window closes.
 The section index under the buttons jumps to a section: it scrolls the
 Settings window's scroll (the page's ScrolledWindow ancestor) to that
 section's heading. The computer's name is changed on the Network page
-("Open Network" on the first row), where hostnamectl asks for the password.
+("Open Network & Bluetooth" on the first row), where hostnamectl asks for the password.
 """
 import importlib.util
 import os
@@ -177,7 +177,7 @@ class Page:
         w = self.details
         # The computer's name is renamed on the Network page, so its row links there.
         self.head, self.head_sub = row("\uf390", si.socket.gethostname(), "checking…",
-                                       link("Open Network", lambda: spawn(SETTINGS, "network")))
+                                       link("Open Network & Bluetooth", lambda: spawn(SETTINGS, "network")))
         self.head.set_tooltip_text("Rename this computer on the Network page")
         w.pack_start(self.head, False, False, 0)
         self.reveal_btn = link("Show identifiers", self.toggle_reveal)

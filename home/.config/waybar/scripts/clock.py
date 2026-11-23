@@ -287,7 +287,7 @@ def power_pill(style):
     Lock but no power menu, log out, reboot or power off."""
     if style.get("logo"):
         return {"text": "", "class": "elsewhere"}
-    return {"text": POWER_GLYPH, "tooltip": "Power menu  (Super+Esc)", "class": "power"}
+    return {"text": POWER_GLYPH, "tooltip": "Power menu  (SUPER+Escape)", "class": "power"}
 
 
 def emit(kind):

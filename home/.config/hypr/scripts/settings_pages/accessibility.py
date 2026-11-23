@@ -162,7 +162,7 @@ class Page:
         w.pack_start(grid, False, False, 0)
         grid, self.filter_sub = row("", "Colour filters", "")
         w.pack_start(grid, False, False, 0)
-        w.pack_start(links_row(link("Open Fonts", lambda: self.open_page("fonts")),
+        w.pack_start(links_row(link("Open Text & pointer", lambda: self.open_page("fonts")),
                                link("Open Effects", lambda: self.open_page("effects")),
                                link("Open Theme", lambda: self.open_page("theme"))), False, False, 0)
         w.pack_start(sep(), False, False, 0)
@@ -186,7 +186,7 @@ class Page:
         w.pack_start(heading("TYPING"), False, False, 0)
         grid, self.keys_sub = row("", "Sticky keys, slow keys, bounce keys", "")
         w.pack_start(grid, False, False, 0)
-        w.pack_start(links_row(link("Open Input", lambda: self.open_page("input"))),
+        w.pack_start(links_row(link("Open Keyboard & mouse", lambda: self.open_page("input"))),
                      False, False, 0)
         self.keys_more = dp.label("", "ctl-sub")
         self.keys_more.set_line_wrap(True)

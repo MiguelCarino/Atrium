@@ -894,7 +894,8 @@ hl.bind(mainMod .. "+SHIFT+X", hl.dsp.exec_cmd("makoctl dismiss --all"), { descr
 -- Bring back the last dismissed notification -- the counterpart to history=1.
 hl.bind(mainMod .. "+SHIFT+R", hl.dsp.exec_cmd("makoctl restore"), { description = "Notifications: Restore last" })
 
--- Clipboard history (cliphist, fed by the two wl-paste watchers in
+-- Clipboard history (cliphist, fed by the cliphist@text / cliphist@image
+-- units -- or, in a session without uwsm, the two wl-paste watchers in
 -- lua/autostart.lua).
 -- scripts/clipboard.py shows it as tiles, newest entry big (images as
 -- thumbnails); pick one and it goes back onto the clipboard, ready to paste.
@@ -931,8 +932,8 @@ hl.bind(mainMod .. "+B", hl.dsp.exec_cmd("~/.config/waybar/scripts/toolbox.sh hi
 -- module is in fork(), the child aborts before exec (in hyprland::IPC's
 -- destructor) and is never reaped: one coredump and one [waybar] zombie per
 -- unlucky reload. bar-restart.sh closes the popup panels, ends waybar with
--- SIGTERM (no handler, so no teardown and no race), and has Hyprland start
--- the new one, the same way autostart does.
+-- SIGTERM (no handler, so no teardown and no race), and restarts
+-- waybar.service, so systemd starts the new one.
 hl.bind(mainMod .. "+G", hl.dsp.exec_cmd("~/.config/waybar/scripts/bar-restart.sh"), { description = "Bar: Restart bar" })
 
 -- Sessions, voice and the live mirror (scripts/closed-windows.py, sessions.py,

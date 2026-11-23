@@ -28,7 +28,7 @@ about what is in effect.
     input-settings.py options <group>     the xkb options of a group (switch,
                                           caps, compose), "option<TAB>name"
     input-settings.py switch-label        the layout-switch key as people say
-                                          it ("Super+Space", or "no key"), for
+                                          it ("SUPER+Space", or "no key"), for
                                           the bar's language menu
 
     input-settings.py apply               re-apply the saved settings
@@ -287,8 +287,8 @@ def options(group, cat=None):
 
 
 def say_keys(name):
-    """xkb's "Win+Space" as this desktop says it: "Super+Space"."""
-    return re.sub(r"\bWin\b", "Super", name)
+    """xkb's "Win+Space" as this desktop says it: "SUPER+Space"."""
+    return re.sub(r"\bWin\b", "SUPER", name)
 
 
 # Shortcuts that fight something already on this desktop.

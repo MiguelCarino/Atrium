@@ -114,13 +114,13 @@
     },
 
     "hyprland/submap": {
-        "format": "pon {}",
+        "format": "\uf11c {}",
         "tooltip": false
     },
 
     "hyprland/language": {
-        "format-en": "US 💬",
-        "format-es": "ES 💬",
+        "format-en": "US \uf1ab",
+        "format-es": "ES \uf1ab",
         "min-length": 5,
         "tooltip": false,
         // Left: pick a keyboard layout or input method (scripts/language_panel.py).
@@ -148,8 +148,8 @@
         "rewrite": {
             "(.*) — Mozilla Firefox": "\uf269  $1",
             "(.*) - Visual Studio Code": "\uf121  $1",
-            "(.*) - Chromium": "  $1",
-            "^$": "  Desktop"
+            "(.*) - Chromium": "\uf268  $1",
+            "^$": "\uf108  Desktop"
         }
     },
 
@@ -555,8 +555,10 @@
         "on-click-right": "kitty -e htop --sort-key PERCENT_CPU"
     },
 
-    // nvidia-smi stays resident in watch mode: its ~50ms of driver init was the
-    // most expensive thing in the bar, paid 30 times a minute.
+    // gpu_usage.sh stays resident in watch mode and reads the card through
+    // hypr/scripts/gpu.py (NVML on NVIDIA, sysfs on AMD and Intel): a forked
+    // nvidia-smi's ~50ms of driver init, 30 times a minute, was once the most
+    // expensive thing in the bar.
     "custom/gpu": {
         "exec": "$HOME/.config/waybar/scripts/gpu_usage.sh watch",
         "return-type": "json",
@@ -615,8 +617,8 @@
     //
     // The pill is unchanged on purpose: scripts/network.py emits the same text
     // and the same Font Awesome glyphs the old format- lines produced, so the
-    // bar looks identical. (Its stats live in the network panel now; the
-    // tooltip is off, see below.) Styling still works
+    // bar looks identical. (Its stats live in the network panel now; a
+    // tooltip only where a theme asks for one, see below.) Styling still works
     // because style.css now names #custom-network alongside #network everywhere
     // it used to name #network alone.
     //
@@ -648,7 +650,7 @@
         "format-bluetooth": "\uf294 {volume}% {icon} {format_source}",
         "format-bluetooth-muted": "\uf057 \uf294 {icon} {format_source}",
         "format-muted": "\uf057 {format_source}",
-        "format-source": "{volume}% 🎙",
+        "format-source": "{volume}% \uf130",
         "format-source-muted": "\uf131",
         "format-icons": {
             "headphone": "\uf025",

@@ -4,7 +4,7 @@
     Keyboard layout   the xkb groups in input.kb_layout (us, latam), the same
                       switch as SUPER+Space
     Input method      fcitx5's items (~/.config/fcitx5/profile): direct typing
-                      or Mozc; Super+Space reaches it after the last layout
+                      or Mozc; SUPER+Space reaches it after the last layout
 
 The two are independent and stack (see ~/.config/hypr/lua/autostart.lua): the
 layout decides which letters the keys produce, the input method then reads
@@ -97,7 +97,7 @@ class Language(panelui.Panel):
         # The switch key is a setting now (Settings > Keyboard, mouse &
         # touchpad); ask its script rather than assume SUPER+Space.
         switch = run(os.path.expanduser("~/.config/hypr/scripts/input-settings.py"), "switch-label").strip()
-        self.section("Keyboard layout", switch or "Super+Space",
+        self.section("KEYBOARD LAYOUT", switch or "SUPER+Space",
                      [(code.upper(), name, i == active,
                        lambda i=i: run("hyprctl", "switchxkblayout", "all", str(i)))
                       for i, code, name in layout_list])
@@ -107,7 +107,7 @@ class Language(panelui.Panel):
             sep = Gtk.Box()
             sep.get_style_context().add_class("ctl-sep")
             self.card.pack_start(sep, False, False, 6)
-            self.section("Input method", "Super+Space",
+            self.section("INPUT METHOD", "SUPER+Space",
                          [("", label, name == current,
                            lambda name=name: run("fcitx5-remote", "-s", name))
                           for name, label in ims])
@@ -115,7 +115,7 @@ class Language(panelui.Panel):
     def section(self, title, hint, choices):
         header = Gtk.Box(spacing=8)
         label = Gtk.Label(label=title)
-        label.get_style_context().add_class("ctl-title")
+        label.get_style_context().add_class("kb-heading")     # every card's section head
         label.set_xalign(0)
         header.pack_start(label, True, True, 0)
         keys = Gtk.Label(label=hint)

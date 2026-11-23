@@ -494,7 +494,7 @@ button.dock-tile-media.dock-is-playing .dock-tile-top {
     padding: 0 4px;
     border-radius: 999px;
     background-color: @red;
-    color: #ffffff;
+    color: @text-bright;    /* panel.css: the text on a solid red tile, per theme */
     font-size: 10px;
     font-weight: bold;
 }
