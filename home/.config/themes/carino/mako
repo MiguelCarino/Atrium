@@ -1,0 +1,35 @@
+# ~/.config/themes/carino/mako -- mako fragment for the Carino theme, copied to
+# ~/.config/mako/generated/theme by theme.py and included LAST by
+# ~/.config/mako/config. accent_follow=no, so no accent include is added.
+#
+# A notification is a Carino card: the card colour at 95% (mako draws no
+# blur, and a dark card is nothing on an HDR screen), a 1 px hairline, 10 px
+# corners like every plate of the theme, the summary in bold. No glyph and no
+# colour in format=: the critical mark is the frame, a 2 px border in the
+# theme's bad colour, and the low-urgency mark the dim body.
+#
+# Contrast (WCAG) on the card: text #e8e8e8 15.9, the low-urgency dim
+# #a3a3a3 7.7. The hairline is decoration; the critical border clears 3:1.
+background-color=#0D0D0DF2
+text-color=#E8E8E8
+border-color=#474747
+progress-color=over #EAB30855
+border-size=1
+border-radius=10
+padding=14,16
+format=<span weight="700">%s</span>\n%b
+
+[grouped]
+format=<span weight="700">%s</span>\n%b\n<small>(%g more)</small>
+
+# mako/sections gives a critical title and body a neon colour: the plain
+# title and text again, and the thicker frame.
+[urgency=critical]
+border-size=2
+border-color=#F43F5E
+text-color=#E8E8E8
+format=<span weight="700">%s</span>\n%b
+
+[urgency=low]
+text-color=#A3A3A3
+border-color=#262626

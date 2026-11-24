@@ -1,0 +1,434 @@
+/* ===========================================================================
+   CARINO -- libadwaita / GTK4 apps (Files).
+   Becomes ~/.config/gtk-4.0/gtk.css (theme.py); read when a GTK4 app starts.
+
+   Carino Systems' own look, the one of its sites (~/Github/Branding): near-
+   black opaque plates, 1 px hairlines, radius 10, IBM Plex Sans, and one
+   accent, Sharp Gold, drawn as a 2 px underline on whatever is on, open,
+   running or focused -- never as a large field (the primary can be HDR).
+
+   The rules are the seasons theme's (gtk4.css there has the reasoning for each),
+   under the Carino palette. No colour is written in a rule: each is a c-*
+   name, @cyan (the accent), a base name redefined from them, or a mix().
+   Gold is the ACCENT here, so it is never a status: warn is orange, bad is
+   rose, good is green.
+   =========================================================================== */
+
+/* --- THE CARINO PALETTE: the values of waybar.css's c-* names, as custom
+   properties (and --c-accent, theme.conf's accent=). Change a value here
+   and in the GTK3 stylesheets together. */
+:root {
+    --c-floor: #050505;
+    --c-dense: #080808;
+    --c-surface: #0b0b0b;
+    --c-card: #0d0d0d;
+    --c-raised: #191919;
+    --c-rule: #262626;
+    --c-rule-hi: #474747;
+    --c-text: #e8e8e8;
+    --c-dim: #a3a3a3;
+    --c-readout: #f7f7f7;
+    --c-ink: #0a0a0a;
+    --c-good: #22c55e;
+    --c-warn: #fb7c3c;
+    --c-bad: #f43f5e;
+    --c-bad-fg: #fb7185;
+    --c-crit: #881337;
+    --c-crit-dim: #4c0519;
+    --c-rec: #9f1239;
+    --c-hue1: #d4d4d4;
+    --c-hue2: #38bdf8;
+    --c-hue3: #a78bfa;
+    --c-epoch: #fef08a;
+    --c-accent: #eab308;
+}
+
+:root {
+    --accent-bg-color: var(--c-accent);
+    --accent-fg-color: var(--c-ink);
+    --accent-color: var(--c-accent);
+
+    --destructive-bg-color: var(--c-bad);
+    --destructive-fg-color: var(--c-ink);
+    --destructive-color: var(--c-bad-fg);
+    --success-bg-color: var(--c-good);
+    --success-fg-color: var(--c-ink);
+    --success-color: var(--c-good);
+    --warning-bg-color: var(--c-warn);
+    --warning-fg-color: var(--c-ink);
+    --warning-color: var(--c-warn);
+    --error-bg-color: var(--c-bad);
+    --error-fg-color: var(--c-ink);
+    --error-color: var(--c-bad-fg);
+
+    --window-bg-color: var(--c-floor);
+    --window-fg-color: var(--c-text);
+    --view-bg-color: var(--c-surface);
+    --view-fg-color: var(--c-text);
+    --headerbar-bg-color: var(--c-card);
+    --headerbar-fg-color: var(--c-text);
+    --headerbar-border-color: var(--c-rule);
+    --headerbar-backdrop-color: var(--c-floor);
+    --headerbar-shade-color: color-mix(in srgb, var(--c-floor) 45%, transparent);
+    --headerbar-darker-shade-color: color-mix(in srgb, var(--c-floor) 60%, transparent);
+    --sidebar-bg-color: var(--c-dense);
+    --sidebar-fg-color: var(--c-text);
+    --sidebar-backdrop-color: var(--c-dense);
+    --sidebar-border-color: var(--c-rule);
+    --sidebar-shade-color: color-mix(in srgb, var(--c-floor) 40%, transparent);
+    --secondary-sidebar-bg-color: var(--c-dense);
+    --secondary-sidebar-fg-color: var(--c-text);
+    --secondary-sidebar-backdrop-color: var(--c-dense);
+    --secondary-sidebar-border-color: var(--c-rule);
+    --secondary-sidebar-shade-color: color-mix(in srgb, var(--c-floor) 40%, transparent);
+    --card-bg-color: var(--c-card);
+    --card-fg-color: var(--c-text);
+    --card-shade-color: color-mix(in srgb, var(--c-floor) 40%, transparent);
+    --overview-bg-color: var(--c-dense);
+    --overview-fg-color: var(--c-text);
+
+    --active-toggle-bg-color: var(--c-raised);
+    --active-toggle-fg-color: var(--c-readout);
+    --thumbnail-bg-color: var(--c-card);
+    --thumbnail-fg-color: var(--c-text);
+    --dialog-bg-color: var(--c-floor);
+    --dialog-fg-color: var(--c-text);
+    --popover-bg-color: var(--c-card);
+    --popover-fg-color: var(--c-text);
+    --popover-shade-color: color-mix(in srgb, var(--c-floor) 55%, transparent);
+    --shade-color: color-mix(in srgb, var(--c-floor) 45%, transparent);
+    --scrollbar-outline-color: color-mix(in srgb, var(--c-floor) 50%, transparent);
+    --border-color: var(--c-rule);
+
+    --window-radius: 12px;
+    --document-font-family: "IBM Plex Sans";
+    --monospace-font-family: "IBM Plex Mono";
+
+    --ce-hover: color-mix(in srgb, var(--c-accent) 8%, var(--c-surface));
+    --ce-key-hover: color-mix(in srgb, var(--c-accent) 10%, var(--c-raised));
+    --ce-checked: color-mix(in srgb, var(--c-accent) 18%, var(--c-raised));
+    --ce-selected: color-mix(in srgb, var(--c-accent) 18%, var(--c-surface));
+    --ce-accent-hover: color-mix(in srgb, var(--c-readout) 25%, var(--c-accent));
+    --ce-slider: color-mix(in srgb, var(--c-dim) 50%, var(--c-rule-hi));
+}
+
+* {
+    font-family: "IBM Plex Sans", "Noto Color Emoji", sans-serif;
+}
+
+/* --- The header bar ---------------------------------------------------------- */
+headerbar,
+.sidebar-pane headerbar,
+.content-pane headerbar,
+toolbarview > .top-bar headerbar,
+.sidebar-pane toolbarview > .top-bar headerbar {
+    background-color: var(--c-card);
+    background-image: none;
+    color: var(--c-text);
+    box-shadow: inset 0 -1px var(--c-rule);
+}
+
+headerbar:backdrop,
+.sidebar-pane headerbar:backdrop,
+.content-pane headerbar:backdrop,
+toolbarview > .top-bar headerbar:backdrop,
+.sidebar-pane toolbarview > .top-bar headerbar:backdrop {
+    background-color: var(--c-floor);
+}
+
+headerbar:backdrop > windowhandle,
+toolbarview > .top-bar:backdrop > windowhandle {
+    filter: none;
+}
+
+headerbar .title,
+headerbar label.title {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.sidebar-pane headerbar .title {
+    letter-spacing: 0.06em;
+    color: var(--c-dim);
+}
+
+/* --- Buttons ----------------------------------------------------------------- */
+button,
+headerbar button,
+.path-bar button,
+.linked > button,
+.linked > button:first-child,
+.linked > button:last-child,
+dropdown > button,
+menubutton > button,
+splitbutton > button,
+splitbutton > menubutton > button {
+    border-radius: 10px;
+}
+
+headerbar button:not(.flat),
+headerbar .linked > button,
+button:not(.flat):not(.suggested-action):not(.destructive-action) {
+    background-color: var(--c-raised);
+    background-image: none;
+    color: var(--c-text);
+    box-shadow: inset 0 0 0 1px var(--c-rule);
+}
+
+button:hover,
+headerbar button:hover {
+    background-color: var(--ce-key-hover);
+    box-shadow: inset 0 0 0 1px var(--c-rule-hi),
+                inset 0 -2px 0 var(--c-accent);
+}
+
+button:checked,
+button:active,
+button:not(.flat):checked,
+button:not(.flat):active {
+    background-color: var(--ce-checked);
+    color: var(--c-readout);
+    box-shadow: inset 0 0 0 1px var(--c-rule-hi),
+                inset 0 -2px 0 var(--c-accent);
+}
+
+button.suggested-action {
+    box-shadow: inset 0 0 0 1px var(--c-accent);
+}
+
+button.suggested-action:hover {
+    background-color: var(--ce-accent-hover);
+    box-shadow: inset 0 0 0 1px var(--c-accent);
+}
+
+button.destructive-action {
+    box-shadow: inset 0 0 0 1px var(--c-bad);
+}
+
+button.destructive-action:hover {
+    background-color: var(--c-bad-fg);
+    box-shadow: inset 0 0 0 1px var(--c-bad);
+}
+
+/* --- Window controls --------------------------------------------------------- */
+windowcontrols > button > image {
+    border-radius: 999px;
+    background-color: var(--c-raised);
+    box-shadow: inset 0 0 0 1px var(--c-rule);
+}
+
+windowcontrols > button:hover > image {
+    background-color: var(--ce-key-hover);
+    box-shadow: inset 0 0 0 1px var(--c-rule-hi);
+}
+
+windowcontrols > button.close:hover > image {
+    background-color: var(--c-bad);
+    color: var(--c-ink);
+    box-shadow: none;
+}
+
+windowcontrols > button:hover,
+windowcontrols > button:active {
+    box-shadow: none;
+    background-color: transparent;
+}
+
+/* --- Entries ----------------------------------------------------------------- */
+entry,
+searchbar entry,
+spinbutton,
+.path-bar entry {
+    border-radius: 10px;
+    background-color: var(--c-floor);
+    color: var(--c-readout);
+    box-shadow: inset 0 0 0 1px var(--c-rule);
+    caret-color: var(--c-accent);
+}
+
+entry:focus-within,
+spinbutton:focus-within {
+    box-shadow: inset 0 0 0 1px var(--c-rule-hi),
+                inset 0 -2px 0 var(--c-accent);
+    outline: none;
+}
+
+/* --- Switches and checks ----------------------------------------------------- */
+switch {
+    border-radius: 999px;
+    background-color: var(--c-rule);
+    box-shadow: inset 0 0 0 1px var(--c-rule-hi);
+}
+
+switch:checked {
+    background-color: var(--c-accent);
+    box-shadow: none;
+}
+
+switch > slider {
+    border-radius: 999px;
+    background-color: var(--c-text);
+}
+
+switch:checked > slider {
+    background-color: var(--c-ink);
+}
+
+checkbutton check,
+checkbutton radio {
+    box-shadow: inset 0 0 0 1px var(--c-rule-hi);
+}
+
+checkbutton check {
+    border-radius: 4px;
+}
+
+/* --- The sidebar ------------------------------------------------------------- */
+.navigation-sidebar > row {
+    border-radius: 10px;
+    margin: 1px 6px;
+}
+
+.navigation-sidebar > row:hover {
+    background-color: var(--ce-hover);
+}
+
+.navigation-sidebar > row:selected,
+.navigation-sidebar > row:selected:hover {
+    background-color: var(--c-raised);
+    color: var(--c-readout);
+    box-shadow: inset 2px 0 0 var(--c-accent);
+}
+
+.navigation-sidebar > row:selected label,
+.navigation-sidebar > row:selected image {
+    color: var(--c-readout);
+}
+
+/* --- Files ------------------------------------------------------------------- */
+gridview > child,
+listview > row,
+columnview > listview > row {
+    border-radius: 10px;
+}
+
+gridview > child:hover,
+listview > row:hover,
+columnview > listview > row:hover {
+    background-color: var(--ce-hover);
+}
+
+gridview > child:selected,
+gridview > child:selected:hover {
+    background-color: var(--ce-selected);
+    color: var(--c-readout);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 60%, var(--c-surface));
+}
+
+listview > row:selected,
+columnview > listview > row:selected,
+list > row:selected {
+    background-color: var(--ce-selected);
+    color: var(--c-readout);
+}
+
+gridview > child:selected label,
+listview > row:selected label,
+columnview > listview > row:selected label {
+    color: var(--c-readout);
+}
+
+.dim-label,
+columnview label.dim-label {
+    color: var(--c-dim);
+    opacity: 1;
+}
+
+columnview label.numeric,
+.numeric {
+    font-feature-settings: "tnum, lnum";
+}
+
+rubberband {
+    background-color: color-mix(in srgb, var(--c-accent) 12%, transparent);
+    border: 1px solid var(--c-accent);
+    border-radius: 4px;
+}
+
+separator,
+paned > separator {
+    background-color: var(--c-rule);
+}
+
+/* --- Floating things --------------------------------------------------------- */
+popover > contents,
+popover.menu > contents {
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px var(--c-rule),
+                0 4px 14px color-mix(in srgb, var(--c-floor) 60%, transparent);
+}
+
+popover.menu modelbutton {
+    border-radius: 8px;
+}
+
+popover.menu modelbutton:hover,
+popover.menu modelbutton:selected {
+    background-color: var(--c-raised);
+    color: var(--c-readout);
+    box-shadow: inset 2px 0 0 var(--c-accent);
+}
+
+toast {
+    border-radius: 10px;
+    background-color: var(--c-card);
+    color: var(--c-text);
+    box-shadow: inset 0 0 0 1px var(--c-rule-hi),
+                inset 0 -2px 0 var(--c-accent),
+                0 4px 14px color-mix(in srgb, var(--c-floor) 60%, transparent);
+}
+
+tooltip,
+tooltip > * {
+    border-radius: 6px;
+}
+
+tooltip {
+    background-color: var(--c-floor);
+    color: var(--c-text);
+    box-shadow: inset 0 0 0 1px var(--c-rule-hi);
+}
+
+/* --- Scrollbars and progress ------------------------------------------------- */
+scrollbar slider {
+    background-color: var(--ce-slider);
+    border-radius: 999px;
+}
+
+scrollbar slider:hover {
+    background-color: var(--c-dim);
+}
+
+scrollbar slider:active {
+    background-color: var(--c-accent);
+}
+
+progressbar > trough,
+levelbar trough {
+    background-color: var(--c-rule);
+    border-radius: 999px;
+}
+
+progressbar > trough > progress,
+levelbar block.filled {
+    background-color: var(--c-accent);
+    border-radius: 999px;
+}
+
+levelbar block.empty {
+    background-color: var(--c-raised);
+}
+
+*:focus-visible {
+    outline-color: color-mix(in srgb, var(--c-accent) 70%, transparent);
+}

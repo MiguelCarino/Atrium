@@ -1,0 +1,527 @@
+/* ===========================================================================
+   CARINO -- every popup panel (~/.config/waybar/panel.css).
+   Copied to waybar/generated/theme-panel.css by theme.py and imported LAST.
+
+   Carino Systems' own look, the one of its sites (~/Github/Branding): near-
+   black opaque plates, 1 px hairlines, radius 10, IBM Plex Sans, and one
+   accent, Sharp Gold, drawn as a 2 px underline on whatever is on, open,
+   running or focused -- never as a large field (the primary can be HDR).
+
+   The rules are the seasons theme's (panel.css there has the reasoning for each),
+   under the Carino palette. No colour is written in a rule: each is a c-*
+   name, @cyan (the accent), a base name redefined from them, or a mix().
+   Gold is the ACCENT here, so it is never a status: warn is orange, bad is
+   rose, good is green.
+   =========================================================================== */
+
+/* --- THE CARINO PALETTE ------------------------------------------------------
+   Branding's Gold theme (~/Github/Branding/carino-ui.css :root) as the 22
+   names the rules below are written in. The accent, Sharp Gold #eab308,
+   is @cyan (theme.conf accent=). The same block opens every GTK3 stylesheet
+   of this theme (stylesheets do not inherit) and gtk4.css has it as custom
+   properties: change a value in all of them together, never a name.
+
+   Measured (WCAG 2.x contrast; CIEDE2000 dE), S = c-surface, R = c-raised:
+     L(S) 0.0033, L(R) 0.0097: every surface dark (the primary can be HDR)
+     text on S / R 16.1 / 14.3   dim 7.8 / 7.0   readout on S 18.4
+     accent on S / R 10.3 / 9.2
+     good / warn on S 8.6 / 7.5   bad 5.4 (fills, glyphs)   bad-fg 7.3 (small text)
+     ink on accent / good / warn / bad 10.3 / 8.7 / 7.6 / 5.4
+     hue1 / hue2 / hue3 / epoch on S 13.3 / 9.2 / 7.2 / 16.9
+     rule / rule-hi on S 1.3 / 2.1 (decoration, not text)
+     dE accent-good 37.1, accent-warn 26.6, accent-bad 49.4 (rule: >= 24)
+     dE good-warn 60.7, good-bad 80.9, warn-bad 23.4 (rule: >= 22) */
+@define-color c-floor    #050505;  /* deepest: the terminal floor, card wells (Branding --bg) */
+@define-color c-dense    #080808;  /* toolbox card, tray pill */
+@define-color c-surface  #0b0b0b;  /* every pill, opaque (Branding --bg-card) */
+@define-color c-card     #0d0d0d;  /* panel cards, opaque (Branding --bg-elev) */
+@define-color c-raised   #191919;  /* hover, wells, selected rows */
+@define-color c-rule     #262626;  /* 1 px hairlines (Branding --border) */
+@define-color c-rule-hi  #474747;  /* the focused or hovered hairline */
+@define-color c-text     #e8e8e8;  /* text */
+@define-color c-dim      #a3a3a3;  /* labels, idle pills (Branding --text-sec) */
+@define-color c-readout  #f7f7f7;  /* numbers, text on dark alarm fills (never #ffffff) */
+@define-color c-ink      #0a0a0a;  /* text on any light fill (accent, good, warn, bad) */
+@define-color c-good     #22c55e;  /* status (Branding --ok) */
+@define-color c-warn     #fb7c3c;  /* status: orange, because Branding's warn IS the gold accent */
+@define-color c-bad      #f43f5e;  /* status: rose, 23 dE from warn (Branding's red is 17) */
+@define-color c-bad-fg   #fb7185;  /* bad as small text */
+@define-color c-crit     #881337;  /* the critical fill */
+@define-color c-crit-dim #4c0519;  /* the dark end of the critical blink */
+@define-color c-rec      #9f1239;  /* REC / camera / dictation fill */
+@define-color c-hue1     #d4d4d4;  /* quiet hue 1, silver: the first screen's workspaces */
+@define-color c-hue2     #38bdf8;  /* quiet hue 2, sky (Branding --info): the second screen, headings, the GPU, UTC */
+@define-color c-hue3     #a78bfa;  /* quiet hue 3, violet: the third screen, net-up, night light */
+@define-color c-epoch    #fef08a;  /* the epoch readout, the pale sun (the light end of Branding --gold-text) */
+
+/* --- PALETTE 1 --------------------------------------------------------------- */
+@define-color magenta    @c-bad;
+@define-color yellow     @c-warn;
+@define-color green      @c-good;
+@define-color red        @c-rec;
+@define-color mist       @c-dim;
+
+/* --- PALETTE 2 --------------------------------------------------------------- */
+@define-color surface        @c-card;
+@define-color surface-deep   @c-floor;
+@define-color surface-video  @c-floor;
+@define-color knob           @c-raised;
+@define-color edge           @c-rule;
+@define-color edge-lit       @c-rule-hi;
+@define-color accent         mix(@c-card, @cyan, 0.16);
+@define-color accent-lit     mix(@c-card, @cyan, 0.28);
+@define-color text           @c-text;
+@define-color text-dim       @c-dim;
+@define-color text-dimmer    mix(@c-dim, @c-card, 0.22);
+@define-color text-bright    @c-readout;
+@define-color ink            @c-ink;
+@define-color rec-edge       alpha(@c-bad-fg, 0.55);
+@define-color carino-key-hi   mix(@c-raised, @c-rule, 0.45);
+@define-color carino-adjacent mix(@c-dim, @c-card, 0.45);
+
+/* --- The card ---------------------------------------------------------------- */
+#panel-window {
+    background: transparent;
+}
+
+#panel {
+    border-radius: 14px;
+    background-color: @surface;
+    background-image: none;
+    border: 1px solid @edge;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.50);
+}
+
+#preview-frame {
+    border-radius: 10px;
+}
+
+/* --- Headings ---------------------------------------------------------------- */
+label.kb-heading {
+    font-size: 11px;
+    font-weight: 700;
+    font-feature-settings: "tnum, lnum";
+    letter-spacing: 1px;
+    color: @c-dim;
+    padding: 2px 0px 4px 0px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid @edge;
+}
+
+#kb-title,
+#cal-month {
+    font-weight: 700;
+    font-feature-settings: "lnum";
+    letter-spacing: 1.2px;
+    color: @text-bright;
+}
+
+#kb-title {
+    font-size: 16px;
+}
+
+#cal-month {
+    font-size: 15px;
+}
+
+#title {
+    color: @text-bright;
+}
+
+.ctl-group {
+    border-radius: 10px;
+    border-color: @edge;
+}
+
+.ctl-group label.kb-heading {
+    font-size: 11px;
+    border-bottom: 1px solid @edge-lit;
+}
+
+/* --- Sliders ----------------------------------------------------------------- */
+#seek trough,
+scale.ctl-slider trough {
+    min-height: 4px;
+    border-radius: 2px;
+    background-color: @c-raised;
+    box-shadow: inset 0 0 0 1px @edge;
+}
+
+#seek highlight,
+scale.ctl-slider highlight {
+    border: none;
+    border-radius: 2px;
+
+    background-color: @cyan;
+    background-image: none;
+}
+
+#seek slider,
+scale.ctl-slider slider {
+    border-radius: 999px;
+    border: 1px solid @cyan;
+    background-color: @knob;
+}
+
+#seek slider:hover,
+scale.ctl-slider slider:hover {
+    background-color: @cyan;
+}
+
+.ctl-row.muted scale.ctl-slider highlight {
+    background-color: alpha(@c-bad, 0.70);
+    background-image: none;
+}
+
+/* --- Switches ---------------------------------------------------------------- */
+switch {
+    border-radius: 999px;
+    border: 1px solid @edge;
+    background-color: @c-raised;
+}
+
+switch:checked {
+    background-color: mix(@c-raised, @cyan, 0.35);
+    border-color: @cyan;
+}
+
+switch slider {
+    border-radius: 999px;
+    background-color: @c-dim;
+}
+
+switch:checked slider {
+    background-color: @cyan;
+}
+
+/* --- Buttons ----------------------------------------------------------------- */
+button.control,
+#cal-prev,
+#cal-next,
+.ctl-icon,
+button.ctl-icon,
+button.ctl-link,
+button.sn-link,
+button.dev-pick,
+button.dk-fs {
+    border-radius: 10px;
+}
+
+button.control,
+#cal-prev,
+#cal-next {
+    color: @text;
+    background-color: @c-raised;
+    border: 1px solid @edge;
+}
+
+button.control:hover,
+#cal-prev:hover,
+#cal-next:hover,
+button.ctl-icon:hover {
+    background-color: @carino-key-hi;
+    border-color: @edge-lit;
+}
+
+button.control:active,
+#cal-prev:active,
+#cal-next:active {
+    background-color: mix(@c-raised, @cyan, 0.30);
+}
+
+#play {
+    color: @cyan;
+    background-color: @accent;
+    border-color: @edge-lit;
+    box-shadow: inset 0 -2px 0 @cyan;
+}
+
+#play:hover {
+    background-color: @accent-lit;
+    border-color: @edge-lit;
+}
+
+/* --- Rows -------------------------------------------------------------------- */
+.ctl-icon {
+    color: @cyan;
+    background-color: @c-raised;
+    border: 1px solid @edge;
+}
+
+.ctl-row.on .ctl-icon {
+    color: @ink;
+    background-color: @cyan;
+    border-color: @cyan;
+}
+
+.ctl-row.muted .ctl-icon {
+    color: @ink;
+    background-color: @c-bad;
+    border-color: @c-bad;
+}
+
+.ctl-value,
+label.pw-uptime {
+    color: @text;
+}
+
+.ctl-sub {
+    color: @text-dim;
+}
+
+.ctl-row.error .ctl-sub {
+    color: @c-bad-fg;
+}
+
+.ctl-sep,
+.ctl-vsep {
+    background-color: @edge;
+}
+
+/* --- Picks ------------------------------------------------------------------- */
+button.dev-pick:hover {
+    color: @text;
+    border-color: @edge;
+    background-color: @c-raised;
+}
+
+button.dev-pick.active,
+button.dev-pick.active:hover {
+    color: @cyan;
+    border-color: @edge;
+    background-color: mix(@c-card, @cyan, 0.06);
+    box-shadow: inset 0 -2px 0 @cyan;
+}
+
+button.dev-pick.active label.dev-kind {
+    color: @text-dim;
+}
+
+button.dev-pick.chip {
+    border-radius: 999px;
+    color: @text;
+    border: 1px solid @edge;
+}
+
+button.dev-pick.chip:hover {
+    background-color: @carino-key-hi;
+    border-color: @edge-lit;
+}
+
+button.dev-pick.chip.active,
+button.dev-pick.chip.active:hover {
+    color: @text-bright;
+    font-weight: 700;
+    background-color: mix(@c-card, @cyan, 0.22);
+    border: 1px solid @edge-lit;
+    box-shadow: inset 0 -2px 0 @cyan;
+}
+
+button.dev-pick.unplugged,
+button.dev-pick:disabled {
+    color: @text-dim;
+    opacity: 0.75;
+}
+
+/* --- The focus guard's card ("Still want X?", focus-guard.py overlay) -------- */
+#panel > box > label.ctl-icon + box > label.kb-heading {
+    font-size: 16px;
+    font-feature-settings: "tnum, lnum";
+    letter-spacing: 0.3px;
+    color: @text-bright;
+    border-bottom: none;
+    margin-bottom: 0px;
+}
+
+#panel > box > label.ctl-icon {
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 17px;
+    border-radius: 12px;
+    color: @cyan;
+    background-color: @c-raised;
+    border: 1px solid @edge-lit;
+}
+
+#panel > box > label.ctl-icon + box > label.ctl-sub {
+    color: @text-dim;
+    font-size: 13px;
+}
+
+#panel > box > button.dev-pick {
+    color: @text;
+    padding: 5px 14px;
+    background-color: @c-raised;
+    border: 1px solid @edge;
+}
+
+#panel > box > button.dev-pick:hover {
+    background-color: @carino-key-hi;
+    border-color: @edge-lit;
+    box-shadow: inset 0 -2px 0 @cyan;
+}
+
+#panel > box > button.dev-pick.active {
+    color: @ink;
+    background-color: @cyan;
+    border-color: @cyan;
+    box-shadow: none;
+}
+
+#panel > box > button.dev-pick:disabled {
+    color: @text-dim;
+    opacity: 0.75;
+}
+
+/* --- Keyboard caps ----------------------------------------------------------- */
+label.kb-cap {
+    font-family: "IBM Plex Mono", "Font Awesome 6 Free Solid", monospace;
+    font-size: 11px;
+    border-radius: 6px;
+    color: @text;
+    background-color: @c-raised;
+    border: 1px solid @edge;
+    border-bottom: 2px solid @edge-lit;
+}
+
+/* --- Calendar ---------------------------------------------------------------- */
+label.cal-weekday {
+    font-weight: 700;
+    color: @text-dim;
+    letter-spacing: 1px;
+}
+
+label.cal-day {
+    border-radius: 999px;
+    font-feature-settings: "tnum, lnum";
+}
+
+label.cal-adjacent {
+    color: @carino-adjacent;
+}
+
+label.cal-today {
+    border-radius: 999px;
+    color: @ink;
+    background-color: @cyan;
+    font-weight: 700;
+}
+
+/* --- Disks and level bars ---------------------------------------------------- */
+levelbar.dk-bar trough {
+    border-radius: 2px;
+    background-color: @c-raised;
+}
+
+levelbar.dk-bar block.filled {
+    border-radius: 2px;
+    background-color: @cyan;
+}
+
+levelbar.dk-bar.warning block.filled {
+    background-color: @c-warn;
+}
+
+levelbar.dk-bar.critical block.filled {
+    background-color: @c-bad;
+}
+
+button.dk-fs:hover {
+    border-color: @edge;
+    background-color: @c-raised;
+}
+
+/* --- Power tiles ------------------------------------------------------------- */
+button.pw-tile {
+    border-radius: 12px;
+    background-color: @c-raised;
+    background-image: none;
+    border: 1px solid @edge;
+}
+
+button.pw-tile:hover {
+    background-color: @carino-key-hi;
+    border-color: @edge-lit;
+    box-shadow: inset 0 -2px 0 @cyan;
+}
+
+button.pw-tile:active {
+    background-color: mix(@c-raised, @cyan, 0.30);
+}
+
+button.pw-tile.danger:hover {
+    border-color: alpha(@c-bad, 0.70);
+    background-color: mix(@c-raised, @c-bad, 0.12);
+    box-shadow: inset 0 -2px 0 @c-bad;
+}
+
+button.pw-tile.armed,
+button.pw-tile.armed:hover {
+    background-color: @c-bad;
+    background-image: none;
+    border-color: @c-bad;
+    box-shadow: none;
+}
+
+button.pw-tile.live,
+button.pw-tile.live:hover {
+    background-color: @c-rec;
+    background-image: none;
+    border-color: @rec-edge;
+    box-shadow: none;
+}
+
+button.pw-tile.live.cap-rec-range,
+button.pw-tile.live.cap-rec-range:hover {
+    background-color: @accent-lit;
+    background-image: none;
+    border-color: @edge-lit;
+    box-shadow: inset 0 -2px 0 @cyan;
+}
+
+button.pw-tile.live.cap-rec-range label.pw-glyph,
+button.pw-tile.live.cap-rec-range label.pw-label {
+    color: @text-bright;
+}
+
+/* --- Weather ----------------------------------------------------------------- */
+label.wx-lo   { color: @c-hue1; }
+label.wx-hi   { color: @c-hue3; }
+label.wx-rain { color: @c-hue1; }
+
+label.wx-big-temp {
+    color: @text-bright;
+    font-feature-settings: "tnum, lnum";
+}
+
+/* --- Settings > About's card ------------------------------------------------- */
+.about-hero {
+    border-radius: 14px;
+    background-image: none;
+    background-color: mix(@c-card, @cyan, 0.06);
+    border: 1px solid alpha(@cyan, 0.30);
+}
+
+.about-hero label.about-name {
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.about-hero label.about-model {
+    color: @text-dim;
+}
+
+.about-hero .about-tile {
+    border-radius: 10px;
+    border-color: @edge;
+}
+
+.about-hero label.about-cap {
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: @text-dim;
+}
+
+.about-hero label.about-sub {
+    color: @text-dim;
+}
