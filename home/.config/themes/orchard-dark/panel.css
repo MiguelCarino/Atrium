@@ -16,17 +16,21 @@
    (luminance 0.030) over a mid-grey backdrop; modules alpha(#ffffff, 0.09)
    lift it to #434344. Dark everywhere; the slider run and knobs are small.
 
-   Text on the card #303032 / on a module #434344 (WCAG):
+   Text on the card #303032 / on a module #434344 (WCAG; over a light
+   wallpaper the card is about #3b3b3d, between the two):
        text        #ebebf0   11.1 / 8.3
-       text-dim    #a1a1a6    5.1 / 3.8
-       text-dimmer #7c7c80    3.2 / 2.4   (hints only)
-       accent text #409cff    4.7 / 3.5
+       text-dim    #bcbcc1    7.0 / 5.2
+       text-dimmer #a8a8ad    5.6 / 4.2   (hints, disabled)
+       accent text #6cb4ff    6.0 / 4.5   (values, glyphs, the current hour)
+       red text    #ff8a80    5.8 / 4.3   (errors, the danger glyph, "Sure?")
        the graphs (theme.conf: CPU / GPU #d1d1d6, network #ebebf0) 6.5-11.1
+   (Until 2026-11-23 dim, dimmer, accent text and red text were #a1a1a6,
+   #7c7c80, #409cff and #ff453a: 3.8, 2.4, 3.5 and 2.9 on a module.)
    Fills: white on the accent fill #0071e3 4.7:1; on the armed / muted red
    #ff453a 3.4 (bold tile captions, large); a capture's .live tile is the
    deeper #d70015, white 5.4. Status as text: good #30d158 6.5, warn
-   #ff9f0a 6.4, bad #ff453a 3.9. "Sure?" (color.danger #ff453a) on the
-   command face (white 7% over the card, about #3f3f41): 3.1.
+   #ff9f0a 6.4; red as text is @oc-red-text. "Sure?" on the command face
+   (white 7% over the card, about #3e3e40): 4.7.
 
    The weather well is the same deep blue as orchard's (a weather widget is
    blue in both appearances): white 8.2:1, the glyphs 3.3-7.4.
@@ -54,7 +58,7 @@
 @define-color oc-well-lo      #9ecbff;
 @define-color oc-off-ring     alpha(#ffffff, 0.04);
 
-@define-color accent-text     #409cff;
+@define-color accent-text     #6cb4ff;
 @define-color accent-fill     #0071e3;
 @define-color surface-deep    alpha(#ffffff, 0.09);   /* a module */
 @define-color knob-trough     alpha(#ffffff, 0.12);
@@ -75,6 +79,7 @@
 @define-color warn-fg         #0b0b0c;
 @define-color bad             #ff453a;
 @define-color bad-fg          #ffffff;
+@define-color oc-red-text     #ff8a80;   /* red AS TEXT: 5.8:1 on the card; #ff453a stays the fill */
 
 /* PALETTE 2: surfaces, edges, text */
 @define-color surface         alpha(#28282a, 0.86);   /* the card */
@@ -85,8 +90,8 @@
 @define-color accent          alpha(#0a84ff, 0.20);
 @define-color accent-lit      #0071e3;
 @define-color text            #ebebf0;
-@define-color text-dim        #a1a1a6;
-@define-color text-dimmer     #7c7c80;
+@define-color text-dim        #bcbcc1;
+@define-color text-dimmer     #a8a8ad;
 @define-color text-bright     #f5f5f7;
 @define-color ink             #ffffff;
 @define-color rec-edge        alpha(#000000, 0.00);
@@ -162,7 +167,7 @@ label.ctl-sub {
 }
 
 .ctl-row.error .ctl-sub {
-    color: @magenta;
+    color: @oc-red-text;
 }
 
 .ctl-row.muted .ctl-title,
@@ -498,7 +503,7 @@ label.cal-day {
     border-radius: 13px;
 }
 
-/* "Not this month": the tertiary grey, 3.2:1 -- plainly fainter. */
+/* "Not this month": the tertiary grey, 5.6:1 -- fainter than the month's days. */
 label.cal-adjacent {
     color: @text-dimmer;
 }
@@ -603,9 +608,9 @@ button.dev-pick.chip:hover {
    Clear, the repos panel's Pull / Sync / Commit, the focus card's two
    answers, the disk panel's big-file question (luna's panel.css explains
    how they are told apart). Push buttons. ARMED (.active: "Sure?" waiting
-   for the second click) stays on the button face pressed in, because the
-   code writes "Sure?" in color.danger (#ff453a: 3.1:1 on the face, 1.0 on
-   the accent fill). */
+   for the second click) stays on the button face pressed in, "Sure?" in
+   the red text (#panel button.armed: @oc-red-text, 4.7:1 on the face; on
+   the accent fill it would not read). */
 grid > button.dev-pick,
 grid > box > button.dev-pick,
 #panel > button.dev-pick,
@@ -818,7 +823,21 @@ label.pw-label {
 }
 
 button.pw-tile.danger label.pw-glyph {
-    color: @magenta;
+    color: @oc-red-text;
+}
+
+/* Text the base colours with @cyan (the accent, #0a84ff here: 4.1:1 on the
+   card, 3.0 on a module) or @magenta, with no rule of their own above: the
+   readable shades. */
+button.clk-hour.now,
+.clk-row button.ctl-link.active,
+label.sn-value.git-hl {
+    color: @accent-text;
+}
+
+#panel button.armed,
+#panel button.armed:hover {
+    color: @oc-red-text;
 }
 
 button.pw-tile.danger:hover {

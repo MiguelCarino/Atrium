@@ -536,7 +536,7 @@ label.cal-day {
     border-radius: 13px;
 }
 
-/* "Not this month": the tertiary grey, 2.5:1 -- plainly fainter. */
+/* "Not this month": the tertiary grey, 4.6:1 -- fainter than the month's days. */
 label.cal-adjacent {
     color: @text-dimmer;
 }
@@ -641,9 +641,9 @@ button.dev-pick.chip:hover {
    Clear, the repos panel's Pull / Sync / Commit, the focus card's two
    answers, the disk panel's big-file question (luna's panel.css explains
    how they are told apart). Push buttons. ARMED (.active: "Sure?" waiting
-   for the second click) stays on the light face pressed in, because the
-   code writes "Sure?" in color.danger (#d70015: 3.6:1 on the face, 1.0 on
-   the accent fill). */
+   for the second click) stays on the light face pressed in, "Sure?" in
+   the red text (#panel button.armed: @oc-red-text, 7.0:1 on the face; on
+   the accent fill it would not read). */
 grid > button.dev-pick,
 grid > box > button.dev-pick,
 #panel > button.dev-pick,

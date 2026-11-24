@@ -13,18 +13,23 @@
    glyphs and "Tue 27 Oct  21:21", every state as coloured text, the REC
    dot the one fill); only this header and the PALETTE differ.
 
-   HDR: the strip is alpha(#1e1e20, 0.60) over the frost (blur brightness
-   0.80): about #38383a (luminance 0.040) over a mid-grey wallpaper, #58585a
-   over a light one, #121213 over a black one. Dark: nothing to dim.
+   HDR: the strip is alpha(#1e1e20, 0.78) over the frost (blur brightness
+   0.80): about #2c2c2e over a mid-grey wallpaper, #3e3e3f over a light one,
+   #171719 over a black one. Dark: nothing to dim.
 
-   Measured (WCAG) on #38383a (mid) / #58585a (a light wallpaper, the worst
+   Measured (WCAG) on #2c2c2e (mid) / #3e3e3f (a light wallpaper, the worst
    case here):
-       text          #ebebf0   9.9 / 6.0
-       text-dim      #a1a1a6   4.6 / 2.8
-       accent text   #409cff   4.1 / 2.5   (lit, with a glyph)
-       status as text (the dark-mode system hues; bad one step lighter):
-           good #30d158 5.8 / 3.5   warn #ff9f0a 5.7 / 3.5
-           bad  #ff6961 4.2 / 2.5
+       text          #ebebf0   11.7 / 9.0
+       text-dim      #c0c0c5    7.7 / 5.9
+       text-dimmer   #acacb1    6.2 / 4.7
+       accent text   #6cb4ff    6.4 / 4.9
+       status as text (the dark-mode system hues; bad lighter):
+           good #30d158 6.9 / 5.3   warn #ff9f0a 6.8 / 5.2
+           bad  #ff8a80 6.1 / 4.7
+       UTC / work hours #da8fff 6.2 / 4.8, night light #ffb340 7.8 / 6.0
+   (Until 2026-11-23 the strip was 0.60 and dim, dimmer, accent text and bad
+   #a1a1a6, #7c7c80, #409cff and #ff6961: 2.8, 1.7, 2.5 and 2.5 over a light
+   wallpaper.)
    The REC dot keeps the deeper red #d70015 as its fill: white 5.4 (on the
    dark-mode #ff453a it would be 3.4). In the notch: as orchard.
 
@@ -35,18 +40,18 @@
 
 /* --- PALETTE (orchard-dark) ------------------------------------------------- */
 /* the theme's own names */
-@define-color oc-strip        alpha(#1e1e20, 0.60);   /* the menu-bar material */
+@define-color oc-strip        alpha(#1e1e20, 0.78);   /* the menu-bar material */
 @define-color oc-well         alpha(#000000, 0.60);   /* the weather's dark well when the island is off */
 @define-color oc-well-text    #f5f5f7;
 @define-color oc-shade        alpha(#000000, 0.45);
-@define-color oc-purple       #da8fff;                /* the UTC clock and work hours as text: 5.2 on the strip */
+@define-color oc-purple       #da8fff;                /* the UTC clock and work hours as text: 4.8 on the strip */
 @define-color oc-night        #ffb340;                /* night light ON: the warm text */
-@define-color oc-rec-lit      #ff6961;                /* the light end of the capture glyph's pulse */
+@define-color oc-rec-lit      #ffb3ab;                /* the light end of the capture glyph's pulse */
 @define-color oc-well-hover   alpha(#000000, 0.75);
 @define-color oc-well-dim     #a1a1a6;
 
 /* accent shades (contract tokens) */
-@define-color accent-text     #409cff;
+@define-color accent-text     #6cb4ff;
 @define-color accent-fill     #0071e3;
 
 /* PALETTE 1: hues -- the dark-mode system colours, and neutral greys. */
@@ -60,7 +65,7 @@
 @define-color slate           #d1d1d6;
 
 /* PALETTE 2: surfaces, edges, text */
-@define-color surface         alpha(#1e1e20, 0.60);   /* the strip */
+@define-color surface         alpha(#1e1e20, 0.78);   /* the strip */
 @define-color surface-hover   alpha(#ffffff, 0.16);
 @define-color surface-dense   alpha(#28282a, 0.90);   /* toolbox card, tooltips */
 @define-color surface-solid   #2a2a2c;                /* the tray menu */
@@ -69,8 +74,8 @@
 @define-color sep             alpha(#ffffff, 0.10);
 @define-color accent          alpha(#0a84ff, 0.00);
 @define-color text            #ebebf0;
-@define-color text-dim        #a1a1a6;
-@define-color text-dimmer     #7c7c80;
+@define-color text-dim        #c0c0c5;
+@define-color text-dimmer     #acacb1;
 @define-color text-bright     #f5f5f7;
 @define-color ink             #ffffff;
 @define-color ink-warn        #ffffff;
@@ -98,7 +103,7 @@
 @define-color warn            alpha(#000000, 0.00);
 @define-color warn-fg         #ff9f0a;
 @define-color bad             alpha(#000000, 0.00);
-@define-color bad-fg          #ff6961;
+@define-color bad-fg          #ff8a80;
 @define-color critical        alpha(#000000, 0.00);
 @define-color rec-edge        alpha(#000000, 0.00);
 @define-color rec-dim         #a3000f;
