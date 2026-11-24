@@ -41,8 +41,8 @@
 @define-color accent         alpha(@cyan, 0.28);      /* accent WASH: the lit play button */
 @define-color accent-lit     alpha(@cyan, 0.45);
 @define-color text           #e6fcff;
-@define-color text-dim       alpha(@mist, 0.60);
-@define-color text-dimmer    alpha(@mist, 0.42);
+@define-color text-dim       alpha(@mist, 0.75);      /* 6.4:1 or better on the card */
+@define-color text-dimmer    alpha(@mist, 0.62);      /* 4.8:1 or better (was 0.42: 2.9) */
 @define-color text-bright    #ffffff;                 /* text on a solid red .live tile */
 @define-color ink            #000000;                 /* text on a full-neon fill */
 @define-color rec-edge       rgba(255, 140, 165, 0.55);

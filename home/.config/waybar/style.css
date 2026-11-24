@@ -76,7 +76,7 @@
 @define-color edge-lit       alpha(@cyan, 0.85);      /* the lit bottom edge, hover */
 @define-color accent         alpha(@cyan, 0.30);      /* accent WASH (a lit fsstate, tray hover) */
 @define-color text           #e6fcff;
-@define-color text-dim       alpha(@mist, 0.50);      /* idle, clean, up to date */
+@define-color text-dim       alpha(@mist, 0.70);      /* idle, clean, up to date: 5.0:1+ on a pill (was 0.50: 3.5) */
 @define-color text-bright    #ffffff;                 /* numbers; text on lit and alarm fills */
 @define-color ink            #000000;                 /* text on a full-neon fill */
 @define-color ink-warn       #101010;                 /* text on the solid yellow location pill */

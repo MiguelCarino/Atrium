@@ -33,17 +33,21 @@
    smaller fields); the only near-white pixels are the slider run, the knobs
    and the switch knobs (small).
 
-   Text on the card #b5b5bb (WCAG):
-       text        #1d1d1f   8.3:1
-       text-dim    #4f4f54   4.0   (secondary lines, section headers)
-       text-dimmer #6e6e73   2.5   (hints only: "not this month", disabled)
-       accent text #0058c4   3.2   (values, glyphs -- with a label beside)
-       on a module (#c4c4c9): text 9.7, dim 4.7, accent 3.7
+   Text on the card (WCAG), measured on #b0b0b6 -- the card over a mid
+   wallpaper; a light one lifts every figure, a near-black one lowers them
+   by about a tenth:
+       text        #1d1d1f   7.8:1
+       text-dim    #36363a   5.6   (secondary lines, section headers)
+       text-dimmer #424245   4.6   (hints, disabled)
+       accent text #003f8d   4.6   (values, glyphs, the current hour)
+       red text    #89000d   4.7   (errors, the danger glyph, "Sure?")
+       on a module: text 9.3, dim 6.6, dimmer 5.5, accent 5.5
+   (Until 2026-11-23 dim, dimmer, accent text and red text were #4f4f54,
+   #6e6e73, #0058c4 and #d70015: 3.4, 2.1, 2.8 and 2.3 there.)
    Fills: white on the accent fill #0062cc 5.8:1 (on, chosen, today); on
-   the muted / armed red #d70015 5.4. Status as text: good #248a3d 2.5,
-   warn #b25000 3.0, bad #d70015 2.6 on the card -- so a status here always
-   comes with its glyph or word (as in the base), and "Sure?" (color.danger)
-   sits on the push button's light face, #d70015 on #d6d6da 3.6.
+   the muted / armed red #d70015 5.4. The status hues stay fills (and
+   graph colours): as text, red is @oc-red-text, and a status always comes
+   with its glyph or word (as in the base).
 
    THE WELL RULE. theme.conf's wx_* colours are LIGHT, chosen for the black
    notch the weather lives in on the bar. On this light card they would be
@@ -86,7 +90,7 @@
 @define-color oc-well-lo      #9ecbff;                /* the low and the rain chance in the well */
 @define-color oc-off-ring     alpha(#000000, 0.04);
 
-@define-color accent-text     #0058c4;
+@define-color accent-text     #003f8d;   /* 4.6:1 on the card (header) */
 @define-color accent-fill     #0062cc;
 @define-color surface-deep    alpha(#ffffff, 0.20);   /* a module */
 @define-color knob-trough     alpha(#000000, 0.10);
@@ -102,13 +106,14 @@
 @define-color red             #d70015;   /* .live tiles: white 5.4:1 */
 @define-color yellow          #b25000;
 @define-color green           #248a3d;
-@define-color mist            #4f4f54;
+@define-color mist            #36363a;
 @define-color good            #248a3d;
 @define-color good-fg         #ffffff;
 @define-color warn            #b25000;
 @define-color warn-fg         #ffffff;
 @define-color bad             #d70015;
 @define-color bad-fg          #ffffff;
+@define-color oc-red-text     #89000d;   /* red AS TEXT on the card: 4.7:1; #d70015 stays the fill */
 
 /* PALETTE 2: surfaces, edges, text */
 @define-color surface         alpha(#b5b5bb, 0.90);   /* the card */
@@ -119,8 +124,8 @@
 @define-color accent          alpha(#007aff, 0.16);   /* accent wash: the lit play button */
 @define-color accent-lit      #0062cc;
 @define-color text            #1d1d1f;
-@define-color text-dim        #4f4f54;
-@define-color text-dimmer     #6e6e73;
+@define-color text-dim        #36363a;
+@define-color text-dimmer     #424245;
 @define-color text-bright     #0b0b0c;
 @define-color ink             #ffffff;                /* on the accent / status fills */
 @define-color rec-edge        alpha(#000000, 0.00);
@@ -196,7 +201,7 @@ label.ctl-sub {
 }
 
 .ctl-row.error .ctl-sub {
-    color: @magenta;
+    color: @oc-red-text;
 }
 
 .ctl-row.muted .ctl-title,
@@ -851,7 +856,20 @@ label.pw-label {
 }
 
 button.pw-tile.danger label.pw-glyph {
-    color: @magenta;
+    color: @oc-red-text;
+}
+
+/* Text the base colours with @cyan (the accent, #007aff here: 1.7:1 on the
+   card) or @magenta, with no rule of their own above: the readable shades. */
+button.clk-hour.now,
+.clk-row button.ctl-link.active,
+label.sn-value.git-hl {
+    color: @accent-text;
+}
+
+#panel button.armed,
+#panel button.armed:hover {
+    color: @oc-red-text;
 }
 
 button.pw-tile.danger:hover {
