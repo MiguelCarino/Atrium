@@ -54,6 +54,21 @@ keys and the idle dim move the built-in panel's real backlight, a first
 install gets idle timings that dim, lock, blank and sleep, and the
 background daemons check less often while on battery.
 
+### Dependencies per platform
+
+| | Install and run | Tests |
+|---|---|---|
+| **Linux** | Fedora 44+ (not an atomic edition) and `git`: `install.sh` installs the rest (rsync, curl, python3, the dnf copr plugin, rpmfusion, the copr `lionheartp/Hyprland`, `packages/dnf.txt`, the card's driver); `extras/setup-extras.sh` puts the smart features' models in Python venvs | Python 3 only (stdlib `unittest`), on an installed desktop |
+| **macOS** | not supported: a Linux desktop | not supported |
+| **Windows** | not supported: a Linux desktop | not supported |
+
+```
+# Fedora 44+ (Workstation, KDE Plasma, COSMIC or minimal)
+sudo dnf install git
+```
+
+Debian and Ubuntu are not supported: `install.sh` installs with dnf, from Fedora's and rpmfusion's packages.
+
 ## Install
 
 ```sh
