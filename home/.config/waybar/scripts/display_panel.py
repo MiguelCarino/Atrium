@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Display panel. The popup (the toolbox's Display row, SUPER+ALT+D, the
-launcher's "> display") is QuickDisplay: HDR, brightness, night light and
-filter, then "All display settings" -- Settings > Screens. The Settings window
+launcher's "> display") is QuickDisplay: HDR, variable refresh rate (one
+switch per screen), brightness, night light and filter, then "All display settings" -- Settings > Screens. The Settings window
 lays out DisplayControls, everything below, as its Screens / Theme / Effects
 pages.
 
@@ -85,6 +85,7 @@ NIGHTLIGHT = os.path.join(HYPR, "nightlight.sh")
 
 SLIDE_DEBOUNCE_MS = 250     # one monitor re-apply per pause, not per pixel dragged
 ICON_HDR = "\uf185"          # sun
+ICON_VRR = "\uf021"          # refresh
 ICON_GLASS = "\uf2d2"        # window-restore
 ICON_MOTION = "\uf03d"       # video-camera
 ICON_CLOCK = "\uf017"        # clock-o
@@ -106,7 +107,7 @@ SIDES = [("right-of", "Right of"), ("left-of", "Left of"), ("above", "Above"), (
 ROTATIONS = [("0", "Normal"), ("1", "90\u00b0"), ("2", "180\u00b0"), ("3", "270\u00b0"),
              ("4", "Flipped"), ("5", "Flipped 90\u00b0"), ("6", "Flipped 180\u00b0"),
              ("7", "Flipped 270\u00b0")]
-VRR_CHOICES = [("0", "Off"), ("1", "On"), ("2", "Fullscreen only")]
+VRR_CHOICES = [("0", "Off"), ("1", "On"), ("2", "Fullscreen only"), ("3", "Games & video")]
 # display.py's SCREEN_KEYS: "Back to defaults" empties every one.
 SCREEN_KEYS = ("mode", "rate", "scale", "transform", "position", "mirror", "vrr", "bitdepth", "disabled")
 LOW_CONTRAST = 3.0          # dimmest colour under this: say so
@@ -1606,9 +1607,22 @@ class DisplayControls:
         return True
 
 
+def vrr_switch(info):
+    """(on, caption) for one screen's VRR switch in the popup. What was chosen
+    (display.conf vrr.<output>: 0 off, 1 on, 2 fullscreen only, 3 fullscreen
+    games and video) wins over what is live, because those two read as off
+    until such a window goes fullscreen. The switch turns VRR fully on or off;
+    the other two are picked in Settings > Screens and named in the caption."""
+    chosen = (info.get("chosen") or {}).get("vrr", "")
+    on = chosen in ("1", "2", "3") if chosen else bool(info.get("vrr"))
+    caption = f"{ICON_VRR}  VRR  \u00b7  {info['name']}"
+    note = {"2": "  (fullscreen only)", "3": "  (games and video)"}.get(chosen, "")
+    return on, caption + note
+
+
 class QuickDisplay:
-    """The popup's card: only what is changed often -- HDR per screen, one
-    brightness for all screens, night light, screen filter -- and, last, a
+    """The popup's card: only what is changed often -- HDR and variable refresh
+    rate per screen, one brightness for all screens, night light, screen filter -- and, last, a
     link to the rest (Settings > Screens, the full DisplayControls)."""
 
     def __init__(self, card, on_close):
@@ -1622,6 +1636,9 @@ class QuickDisplay:
         self.hdr_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         group.pack_start(self.hdr_box, False, False, 0)
         self.hdr = {}
+        self.vrr_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        group.pack_start(self.vrr_box, False, False, 0)
+        self.vrr = {}
         self.bright_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         group.pack_start(self.bright_box, False, False, 0)
         group.pack_start(label("Night light", "ctl-sub"), False, False, 0)
@@ -1676,9 +1693,41 @@ class QuickDisplay:
                        lambda _out: GLib.timeout_add(1200, lambda: (self.refresh(), False)[1]))
         return False
 
+    def vrr_row(self, name):
+        row = Gtk.Box(spacing=8)
+        caption = label("", "ctl-title")
+        row.pack_start(caption, True, True, 0)
+        switch = Gtk.Switch()
+        switch.set_valign(Gtk.Align.CENTER)
+        switch.connect("state-set", self.on_vrr, name)
+        row.pack_start(switch, False, False, 0)
+        self.vrr_box.pack_start(row, False, False, 0)
+        row.show_all()
+        self.vrr[name] = (row, caption, switch)
+        return self.vrr[name]
+
+    def on_vrr(self, _switch, state, name):
+        if not self.updating:
+            # --confirm: a screen that cannot do VRR may go dark, and "Keep
+            # this?" undoes it by itself. Not quiet, so the toast says what took.
+            background(lambda: run(DISPLAY, "vrr", name, "on" if state else "off", "--confirm", quiet=False),
+                       lambda _out: GLib.timeout_add(1200, lambda: (self.refresh(), False)[1]))
+        return False
+
     def show(self, everything, night):
         self.updating = True
         st = everything.get("display") or {}
+        lit = set()
+        for info in st.get("outputs", []):
+            if info.get("enabled", True):
+                lit.add(info["name"])
+                row, caption, switch = self.vrr.get(info["name"]) or self.vrr_row(info["name"])
+                on, text = vrr_switch(info)
+                caption.set_text(text)
+                switch.set_state(on)
+                row.show()
+        for name, (row, _caption, _switch) in self.vrr.items():
+            row.set_visible(name in lit)
         here = set()
         for info in st.get("outputs", []):
             if info.get("hdr_capable"):

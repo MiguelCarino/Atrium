@@ -69,10 +69,10 @@ anchor=top-right
 layer=overlay
 max-visible=5
 
-# Pinned to DP-1, the centre screen, where the bar is: the 44px outer-margin
+# Pinned to DP-3, the centre screen, where the bar is: the 44px outer-margin
 # above is measured to clear that bar. Delete this line to have them follow the
 # focused monitor instead (mako's default) -- they then land wherever you are
-# already looking, with a gap at the top sized for a bar that only DP-1 has.
+# already looking, with a gap at the top sized for a bar that only DP-3 has.
 
 default-timeout=5000
 ignore-timeout=0

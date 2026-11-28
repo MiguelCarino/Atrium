@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cerberus, the self-hosted LLM runtime (github.com/MiguelCarino/Cerberus),
+"""Cerberus, the self-hosted LLM runtime (its own repo, named Cerberus),
 as the desktop's model manager (llm_manager.py) sees it: its models, and
 load / unload / delete for them. Optional: without Cerberus, available()
 is False and nothing else is asked.

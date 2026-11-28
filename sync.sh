@@ -58,6 +58,8 @@ PERSONAL=(
     '--exclude=/scripts/dotfiles-backup.sh'
     '--exclude=dotfiles-backup.*'
     '--exclude=carino-traffic.*'
+    '--exclude=claude-desktop*'         # their own app: its autostart entry and its updater units
+    '--exclude=/carino/'                # themes/carino: the maintainer's own theme, with its mascot (their dotfiles)
     '--exclude=*.wants/'                # see packages/units.txt
     '--exclude=/lmstudio.service.d/'    # this machine's LLM limits (llm-limits.py writes them)
     '--exclude=/agents.slice.d/'        # this machine's memory limits (railguard.py writes them)
@@ -106,7 +108,7 @@ keep_autostart() {
 write_units() {
     local wants=$HOME/.config/systemd/user
     find "$wants" -mindepth 2 -maxdepth 2 -path '*.wants/*' -printf '%f\n' |
-        grep -vE '^(dotfiles-backup|carino-traffic|dock|cerberus)\.' | sort -u > "$REPO/packages/units.txt.new"
+        grep -vE '^(dotfiles-backup|carino-traffic|claude-desktop-rpm-update|dock|cerberus)\.' | sort -u > "$REPO/packages/units.txt.new"
     {
         echo "# User units install.sh enables (sync.sh writes this from the maintainer's"
         echo "# install). Features that ship OFF are not here; Settings turns them on."

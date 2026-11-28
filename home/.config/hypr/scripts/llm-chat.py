@@ -5214,9 +5214,13 @@ def ui_strings(name, conf=None):
     conf = theme_conf(name) if conf is None else conf
     ui = dict(UI_EN)
     ui.update(UI_THEME.get(name, {}))
+    # a theme that brings its own mascot can bring its words (mascots.pack)
+    brought = mascots.pack(name) if mascots is not None and hasattr(mascots, "pack") else None
+    ui.update(getattr(brought, "UI", None) or {})
     if conf.get("lang") == "ja":
         ui.update(UI_JA)
-    ui["title"] = TITLES.get(name) or ("LLM chat · " + (conf.get("name") or name))
+    ui["title"] = (TITLES.get(name) or getattr(brought, "TITLE", None)
+                   or ("LLM chat · " + (conf.get("name") or name)))
     return ui
 
 

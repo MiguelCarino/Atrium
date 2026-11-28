@@ -318,6 +318,23 @@ SPRITES = {"moe": _moe, "matrix": _matrix, "win95": _win95, "aero": _aero,
            "orbit": _orbit, "seasons": _seasons,
            "orchard": _orchard, "orchard-dark": _orchard}
 
+
+def _pack_sprites():
+    """The sprites themes bring with them: icon_sprite(rows) in a theme's
+    mascot.py (mascots.py, "A theme can bring its own mascot")."""
+    try:
+        sys.path.insert(0, HERE)
+        import mascots
+    except Exception:
+        return
+    for theme, mod in mascots.PACKS.items():
+        make = getattr(mod, "icon_sprite", None)
+        if callable(make) and theme not in SPRITES:
+            SPRITES[theme] = lambda make=make: make(_rows)
+
+
+_pack_sprites()
+
 # The mood signs, 7 x 7, drawn over the top-right corner of the grid.
 SIGNS = {
     "alert": ({"r": "#f0565a", "w": "#ffffff", "o": "#3a0c10"}, (

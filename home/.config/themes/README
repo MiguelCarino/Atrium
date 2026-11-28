@@ -281,26 +281,6 @@ The choice is theme=<name> in ~/.local/state/hypr/display.conf and survives
                  are orchard's rules line for line under a dark PALETTE
                  block (stylesheets do not inherit). Hum is rebound to the
                  dark stage (mascot_orchard_dark.py)
-    carino/      Carino: Carino Systems' own look, the one of its sites
-                 (~/Github/Branding is the source). Near-black opaque plates
-                 (pills #0b0b0b, cards #0d0d0d, floor #050505), 1 px #262626
-                 hairlines, radius 10 pills and 14 cards, IBM Plex Sans and
-                 Mono (the base's faces and Branding's both), and ONE accent,
-                 Sharp Gold #eab308, fixed (accent_follow=no) and drawn as a
-                 2 px underline on whatever is on, open or focused, never as
-                 a large field. Gold is the accent, so it is never a status:
-                 warn is orange #fb7c3c and bad rose #f43f5e (Branding's own
-                 warn is the gold), each >= 22 dE apart and >= 24 from the
-                 gold; good is Branding's green. Its stylesheets are the
-                 seasons theme's rules under a Carino palette of the same 22
-                 names (c-* for s-*; the block opens every stylesheet, since
-                 stylesheets do not inherit, and its numbers are in
-                 waybar.css), without the small capitals. Papirus-Dark as it
-                 comes, orchard's sound set, plain uosc in gold, and no mascot
-                 of its own yet (the LLM chat shows the stand-in). Wallpapers:
-                 ~/Github/Branding/wallpapers/make_wallpapers.py --install
-                 (carino-01-sharp-gold.png ... carino-10-daylight.png, each
-                 at its screen's size; PROMPT.md there is the specification)
     icons        icon_theme= in theme.conf (gsettings icon-theme, live in
                  GTK apps; mako's icon-path): cyberpunk Adwaita, aero
                  oxygen (needs `sudo dnf install oxygen-icon-theme`; Adwaita

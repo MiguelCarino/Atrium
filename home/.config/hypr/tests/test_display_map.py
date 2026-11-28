@@ -53,5 +53,30 @@ class SnapTest(unittest.TestCase):
                          [{"name": "DP-1", "label": "Acme Wide", "primary": None, "rect": (0, 0, 10, 5)}])
 
 
+class VrrSwitchTest(unittest.TestCase):
+    """The popup's per-screen VRR switch (vrr_switch())."""
+
+    def test_the_choice_wins_over_what_is_live(self):
+        self.assertEqual(D.vrr_switch({"name": "DP-1", "vrr": True, "chosen": {"vrr": "0"}})[0], False)
+        self.assertEqual(D.vrr_switch({"name": "DP-1", "vrr": False, "chosen": {"vrr": "1"}})[0], True)
+
+    def test_no_choice_follows_the_screen(self):
+        self.assertEqual(D.vrr_switch({"name": "DP-1", "vrr": True, "chosen": {"vrr": ""}})[0], True)
+        self.assertEqual(D.vrr_switch({"name": "DP-1", "vrr": False})[0], False)
+
+    def test_fullscreen_only_is_on_and_named(self):
+        on, caption = D.vrr_switch({"name": "DP-1", "vrr": False, "chosen": {"vrr": "2"}})
+        self.assertTrue(on)
+        self.assertIn("DP-1", caption)
+        self.assertIn("fullscreen only", caption)
+        self.assertNotIn("fullscreen only", D.vrr_switch({"name": "DP-1", "chosen": {"vrr": "1"}})[1])
+
+    def test_games_and_video_is_on_and_named(self):
+        on, caption = D.vrr_switch({"name": "DP-3", "vrr": False, "chosen": {"vrr": "3"}})
+        self.assertTrue(on)
+        self.assertIn("games and video", caption)
+        self.assertIn(("3", "Games & video"), D.VRR_CHOICES)
+
+
 if __name__ == "__main__":
     unittest.main()

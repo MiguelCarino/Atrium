@@ -22,7 +22,8 @@
 --   position.HDMI-A-1=3440x0    position, always exact (display.py works out
 --                               "right of DP-2" before it writes it)
 --   mirror.HDMI-A-1=DP-2        show DP-2's picture instead of its own
---   vrr.HDMI-A-1=1              0 off, 1 on, 2 fullscreen only
+--   vrr.HDMI-A-1=1              0 off, 1 on, 2 fullscreen only, 3 fullscreen
+--                               games and video (by content type)
 --   bitdepth.HDMI-A-1=8         8 or 10
 --   disabled.HDMI-A-1=on        switched off (nothing else of it is sent)
 --   primary=HDMI-A-1            the main screen (M.primary(), below)

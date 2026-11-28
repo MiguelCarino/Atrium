@@ -55,6 +55,18 @@ mascot_common.Canvas, single-column characters only.
     seasons    mascot_seasons.py    a fox kit under a tree that turns with the seasons
     orchard    mascot_orchard.py    Hum, a little honeybee between a blossom tree and a straw hive
     orchard-dark  mascot_orchard_dark.py  Hum again, drawn for the dark appearance
+
+A theme can bring its own mascot instead of adding a module here:
+~/.config/themes/<name>/mascot.py, with the same API (Mascot, PANEL,
+TOPIC_LINES, EMOTE_COLOURS). It is registered under the theme's folder name
+when this module loads (packs() below), and may also give:
+
+    icon_sprite(rows)   the 16 x 16 notification sprite (mascot_icons.py):
+                        returns (palette, rows(...)) as a sprite there does
+    TITLE               the chat window's title (llm-chat.py)
+    UI                  the chat window's words, as a UI_THEME entry there
+
+A theme folder with no mascot.py gets the default mascot.
 """
 
 import importlib
@@ -79,8 +91,52 @@ MODULES = {
     "orchard": "mascot_orchard",
     "orchard-dark": "mascot_orchard_dark",
 }
-THEMES = tuple(MODULES)
 DEFAULT = "moe"
+
+
+def _themes_dir():
+    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "themes")
+
+
+def packs():
+    """Register every ~/.config/themes/<name>/mascot.py that is not one of the
+    built-in themes: {theme: module}. A pack that fails to load is skipped
+    (its theme then shows the default mascot), with one line on stderr."""
+    import importlib.util
+    found = {}
+    root = _themes_dir()
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return found
+    for name in names:
+        path = os.path.join(root, name, "mascot.py")
+        if name in BUILT_IN or not os.path.isfile(path):
+            continue
+        modname = "mascot_theme_" + "".join(c if c.isalnum() else "_" for c in name)
+        try:
+            spec = importlib.util.spec_from_file_location(modname, path)
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules[modname] = mod
+            spec.loader.exec_module(mod)
+            mod.Mascot
+        except Exception as exc:
+            sys.modules.pop(modname, None)
+            print(f"mascots: {path}: {exc}", file=sys.stderr)
+            continue
+        MODULES[name] = modname
+        found[name] = mod
+    return found
+
+
+BUILT_IN = frozenset(MODULES)
+PACKS = packs()
+THEMES = tuple(MODULES)
+
+
+def pack(theme):
+    """The module a theme brought with it (themes/<name>/mascot.py), or None."""
+    return PACKS.get(theme)
 
 
 def module_for(theme):

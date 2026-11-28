@@ -18,7 +18,8 @@ is in effect.
     display.py position <output> left-of|right-of|above|below <other>
     display.py position <output> <X>x<Y>|default    exact, in logical pixels
     display.py mirror <output> <other>|off    show <other>'s picture
-    display.py vrr <output> on|off|fullscreen|default   variable refresh rate
+    display.py vrr <output> on|off|fullscreen|games|default   variable refresh rate
+                                              (games: fullscreen games and video only)
     display.py bitdepth <output> 8|10|default         colour depth
     display.py screen <output> on|off         use the screen or switch it off
                                               (never the last one in use)
@@ -659,10 +660,16 @@ def cmd_mirror(output, other, ask=False):
 
 def cmd_vrr(output, arg, ask=False):
     live_screen(output, "vrr")
-    values = {"off": "0", "on": "1", "fullscreen": "2", "0": "0", "1": "1", "2": "2", "default": ""}
+    # 3 is Hyprland's "fullscreen_game": a fullscreen window whose content type
+    # says game or video (mpv marks real videos itself). A VA panel in HDR
+    # flickers with VRR whenever the frame rate varies, which a browser or any
+    # other fullscreen window does; a video or a game holds its rate.
+    values = {"off": "0", "on": "1", "fullscreen": "2", "games": "3",
+              "0": "0", "1": "1", "2": "2", "3": "3", "default": ""}
     if arg not in values:
-        fail(f"vrr: on, off, fullscreen or default, not {arg!r}")
-    words = {"0": "VRR off", "1": "VRR on", "2": "VRR in fullscreen", "": "default VRR"}
+        fail(f"vrr: on, off, fullscreen, games or default, not {arg!r}")
+    words = {"0": "VRR off", "1": "VRR on", "2": "VRR in fullscreen",
+             "3": "VRR for fullscreen games and video", "": "default VRR"}
     change_screen(output, {"vrr": values[arg]}, words[values[arg]], ask)
 
 
