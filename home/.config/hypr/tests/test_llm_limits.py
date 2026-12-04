@@ -1,7 +1,7 @@
-"""llm-limits.py (LM Studio's RAM / CPU limits, lmstudio.service): the
+"""llm-limits.py (the local-model engine's RAM / CPU limits, its unit): the
 settings checked, the drop-in written, a load the RAM limit ended told
-apart (fake cgroup files), and a daemon running outside the unit found
-(a fake /proc)."""
+apart (fake cgroup files), a daemon running outside LM Studio's unit found
+(a fake /proc), and llama.cpp's unit: its command line, its start."""
 import json
 import os
 import tempfile
@@ -18,6 +18,16 @@ limits.UNIT_FILE = os.path.join(helpers.SCRATCH, "systemd", "lmstudio.service")
 limits.DROPIN = os.path.join(helpers.SCRATCH, "systemd", "lmstudio.service.d", "limits.conf")
 
 MACH = {"ram_gb": 31.2, "cpus": 24}
+
+
+def lmstudio(case):
+    """Run a TestCase as LM Studio being the engine (llm_models.engine and
+    llm-limits' own ENGINE / UNIT / LABEL)."""
+    patches = [mock.patch.object(llm_models, "engine", lambda data=None: "lmstudio"),
+               mock.patch.multiple(limits, ENGINE="lmstudio", UNIT="lmstudio.service", LABEL="LM Studio")]
+    for p in patches:
+        p.start()
+        case.addCleanup(p.stop)
 UNIT_CG = "/user.slice/user-1000.slice/user@1000.service/app.slice/lmstudio.service"
 SCOPE_CG = "/user.slice/user-1000.slice/user@1000.service/app.slice/app-graphical.slice/app-x-python3-1.scope"
 
@@ -127,6 +137,7 @@ class OomReason(unittest.TestCase):
     def test_ensure_local_says_so(self):
         """A failed `lms load` after the unit's oom_kill went up: the RAM
         limit is the reason given, not lms's own last line."""
+        lmstudio(self)
         model = llm_models.Model("glm", "GLM", "local", "glm-key")
         kills = iter([0, 1])
 
@@ -155,6 +166,9 @@ class OomReason(unittest.TestCase):
 
 
 class Placement(unittest.TestCase):
+    def setUp(self):
+        lmstudio(self)
+
     def fake_proc(self, d, rows):
         for pid, comm, group in rows:
             os.makedirs(os.path.join(d, str(pid)))

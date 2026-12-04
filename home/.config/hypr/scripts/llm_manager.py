@@ -2,17 +2,20 @@
 """The LLM chat window's model manager: the local models on this PC, and
 new ones found on Hugging Face and downloaded -- one window, two pages.
 
-    On this PC     every model folder in ~/.lmstudio/models (llm_hub.on_disk):
-                   its models (lms ls), size, quantization, whether it is
-                   loaded now and which role it has (★ the chat's default).
-                   Use (the chat's next message goes to it), Make default,
-                   Unload (a loaded one), Delete (asks in the row first;
-                   refused while it is loaded or downloading). A folder with
-                   no model lms can load -- a download that never finished,
-                   a lone vision projector -- says so and can be deleted.
+    On this PC     every local model on disk (llm_hub.on_disk): llama.cpp's
+                   folder, ~/.local/share/llama.cpp/models, and LM Studio's,
+                   ~/.lmstudio/models, where it has one -- its models, size,
+                   quantization, whether it is loaded now and which role it
+                   has (★ the chat's default). Use (the chat's next message
+                   goes to it), Make default, Unload (a loaded one), Delete
+                   (asks in the row first; refused while it is loaded or
+                   downloading). A folder with no model the engine can load
+                   -- a download that never finished, a lone vision
+                   projector -- says so and can be deleted.
     Download       a search of Hugging Face's GGUF repos (llm_hub.hf_search:
-                   most downloaded first, LM Studio's own quantizations
-                   raised), each with its default variant's size and how it
+                   most downloaded first, the engine's own quantizations --
+                   ggml-org's for llama.cpp -- raised), each with its default
+                   variant's size and how it
                    fits this machine; Download takes that variant, Variants
                    lists them all (llm_hub.variants) to pick another.
 
@@ -20,8 +23,9 @@ Downloads run as `llm_models.py get` processes of their own (spawn_get, in
 a systemd scope), so closing this window -- or the chat -- does not stop
 them; their progress comes back through their status files
 (llm_models.downloads(), read once a second while one is going) and shows
-over both pages with a Cancel button (llm_models.cancel: lms stops and
-removes the partial file). The usual notification still says when one ends.
+over both pages with a Cancel button (llm_models.cancel: the download stops
+and the partial file is removed). The usual notification still says when
+one ends.
 
     Cerberus       (only where Cerberus is set up: cerberus_client.py) every
                    model Cerberus serves -- llama.cpp, LM Studio, Ollama,
@@ -30,7 +34,7 @@ removes the partial file). The usual notification still says when one ends.
                    Load / Unload, and Delete for llama.cpp and Ollama ones,
                    through Cerberus' control API
 
-Everything that blocks (the search, the disk walk, lms ls, lms ps, unload,
+Everything that blocks (the search, the disk walk, the model list, unload,
 delete, Cerberus) runs in a thread; the window only draws what came back.
 
     llm_manager.py            the window on its own (Settings, a keybind)
@@ -119,13 +123,13 @@ def in_thread(work, done):
 
 
 def loaded_keys():
-    """{modelKey} loaded in LM Studio now; {} when it is down (never woken to
-    ask). Blocking (lms ps): a thread."""
+    """{modelKey} the engine has loaded now; {} when it is down (never woken
+    to ask). Blocking (HTTP, or lms ps): a thread."""
     try:
         gpu_mod = llm_models._gpu_module()
         if not gpu_mod.running():
             return set()
-        return {r["modelKey"] for r in gpu_mod.lms_ps()}
+        return {r["modelKey"] for r in gpu_mod.loaded()}
     except Exception:  # noqa: BLE001 -- no answer is "none loaded"
         return set()
 
@@ -190,7 +194,7 @@ class ModelManager(Gtk.Window):
         self.disk_note = label("", ("dim",), ellipsize=True)
         foot.pack_start(self.disk_note, True, True, 0)
         foot.pack_end(button("Look again", lambda: self.refresh_disk(rescan=True),
-                             tip="lms ls again: a model added or removed by hand"), False, False, 0)
+                             tip="list the models again: one added or removed by hand"), False, False, 0)
         page_disk.pack_end(foot, False, False, 0)
         self.stack.add_titled(page_disk, "installed", "On this PC")
 
@@ -232,10 +236,10 @@ class ModelManager(Gtk.Window):
             self.stack.add_titled(page_cb, "cerberus", "Cerberus")
             self.stack.connect("notify::visible-child-name", self.on_page)
         self.show_hint("Type a model's name, or paste what you see on Hugging Face: the page's address, "
-                       "user/repo, a file's link, or a “Use this model” line (lms, llama.cpp, Ollama). "
-                       "GGUF models, most downloaded first; "
-                       "LM Studio downloads them into ~/.lmstudio/models. Only the words you search "
-                       "and the repos you open are sent.")
+                       "user/repo, a file's link, or a “Use this model” line (llama.cpp, LM Studio, "
+                       "Ollama). GGUF models, most downloaded first, downloaded into "
+                       f"{llm_models.models_root().replace(os.path.expanduser('~'), '~')}. Only the words "
+                       "you search and the repos you open are sent.")
         header.show_all()
         outer.show_all()        # not the window: present() maps it (and --render never does)
         self.stack.set_visible_child_name(page)
@@ -425,8 +429,9 @@ class ModelManager(Gtk.Window):
 
     # -- On this PC --------------------------------------------------------------
     def refresh_disk(self, rescan=False):
-        """The folders and what is loaded, in a thread; lms ls first when
-        asked, or when the cache no longer matches the folders."""
+        """The folders and what is loaded, in a thread; the models listed
+        again first when asked, or when the list no longer matches the
+        folders."""
         self.disk_note.set_text("looking…")
 
         def work():
@@ -464,7 +469,8 @@ class ModelManager(Gtk.Window):
         total = sum(e["size"] for e in disk)
         models = sum(len(e["models"]) for e in disk)
         self.disk_note.set_text(f"{models} model{'s' if models != 1 else ''} in {len(disk)} folder"
-                                f"{'s' if len(disk) != 1 else ''} · {gb(total)} · ~/.lmstudio/models")
+                                f"{'s' if len(disk) != 1 else ''} · {gb(total)} · "
+                                f"{llm_models.models_root().replace(os.path.expanduser('~'), '~')}")
         self.disk_list.show_all()
 
     def disk_card(self, entry, default, roles, current):
@@ -501,7 +507,7 @@ class ModelManager(Gtk.Window):
                                   ("dim",), ellipsize=True), False, False, 0)
         else:
             why = ("an unfinished download" if entry["partial"]
-                   else "no model LM Studio can load here (a vision projector left alone?)")
+                   else "no model the engine can load here (a vision projector left alone?)")
             text.pack_start(label(f"{gb(entry['size'])}  ·  {why}", ("warn",), wrap=True), False, False, 0)
         where = label(f"{entry['folder']}  ·  {gb(entry['size'])} on disk", ("dim", "small"), ellipsize=True)
         where.set_tooltip_text("\n".join(entry["files"][:20]))
@@ -665,7 +671,7 @@ class ModelManager(Gtk.Window):
         head.pack_start(label(author, ("dim",)), False, False, 0)
         marks = []
         if row["pick"]:
-            marks.append("LM Studio's own")
+            marks.append(f"{llm_models.engine_label()}'s own")
         if installed is not None:
             marks.append(f"✓ on this PC as {installed.name}" if installed is not True else "✓ on this PC")
         if marks:
@@ -677,7 +683,7 @@ class ModelManager(Gtk.Window):
             if size:
                 bits.append(llm_hub.fit(size))
         else:
-            bits.append("no known variant: LM Studio picks the file")
+            bits.append("no known variant: the download picks the file")
         if row["params"]:
             bits.append(f"{row['params'] / 1e9:.1f}".rstrip("0").rstrip(".") + "B"
                         + (f" ({row['moe']} active)" if row["moe"] else ""))

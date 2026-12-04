@@ -36,11 +36,12 @@ What works less well without some of it:
   recording and instant replay encode on the CPU (x264, 30 fps); the bar's GPU
   pill is hidden and Railguard does not watch graphics memory; local models
   and voice typing run on the CPU.
-- **No [LM Studio](https://lmstudio.ai)**: the assistant, voice commands,
-  asking about the screen and the written summaries (daily brief, journal)
-  have no model to ask and say so. Everything else -- the desktop, themes,
-  voice typing, spoken replies, the camera features, recording, Railguard --
-  works without it.
+- **No [llama.cpp](https://github.com/ggml-org/llama.cpp)** (`llama-server`,
+  which install.sh installs: `sudo dnf install llama-cpp`) **or no model in
+  it**: the assistant, voice commands, asking about the screen and the
+  written summaries (daily brief, journal) have no model to ask and say so.
+  Everything else -- the desktop, themes, voice typing, spoken replies, the
+  camera features, recording, Railguard -- works without it.
 - **No battery** (a desktop PC): nothing of the laptop side shows -- no
   Settings > Battery page, no battery triggers in Automations, no battery
   saver -- and the idle timings stay "never" until you pick some.
@@ -109,9 +110,18 @@ First steps after logging in:
 
 The smart features that hear, speak or see need models (2-5 GB):
 `extras/setup-extras.sh` (install.sh offers it). The ones that use the camera
-ship **off**. Local language models run in [LM Studio](https://lmstudio.ai);
-pick them in Settings > AI & models, which shows which ones fit your card's
-memory (any vendor) next to what is already on it.
+ship **off**. Local language models run in
+[llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server`: one
+server for all of them (`llama-server.service`, a user unit started at login,
+at http://127.0.0.1:8080 with the OpenAI API), over GGUF models from Hugging
+Face in `~/.local/share/llama.cpp/models`. Download them in the LLM chat
+window's model manager (or the launcher's `?get qwen`), and pick them in
+Settings > AI & models, which shows which ones fit your card's memory (any
+vendor) next to what is already on it. Fedora's `llama-cpp` package runs on
+the CPU and on AMD cards (ROCm); for another card, put a `llama-server` built
+for it in `~/.local/bin` and the desktop uses that one. Another llama-server
+(a home server's) can serve instead: Settings > AI & models, Engine. LM Studio
+keeps working as an extra where it is already set up.
 
 ## What is where
 

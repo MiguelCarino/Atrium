@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""A one-off benchmark of the local models (LM Studio) on this card: how
+"""A one-off benchmark of the local models on this card -- with LM Studio
+as the engine only, for now (it loads each configuration through lms; with
+llama.cpp, `run` says so and stops): how
 long each takes to load, how much of the card it really takes (against the
 fit calculator in llm-gpu.py), how fast it reads and writes, what four
 answers at once give, and whether it makes a tool call and follows a plain
@@ -852,6 +854,11 @@ def main(argv):
     if cmd == "recheck":
         return cmd_recheck()
     if cmd == "run":
+        if llm_models.engine() != "lmstudio":
+            print(f"llm-bench: it drives LM Studio's lms (each configuration loaded with its own context and "
+                  f"slots), and the engine is {llm_models.engine_label()}: not ported yet. llama.cpp's own "
+                  "llama-bench measures a model file: llama-bench -m MODEL.gguf", file=sys.stderr)
+            return 1
         return cmd_run(argv[1:])
     if cmd == "show":
         data = read_results()

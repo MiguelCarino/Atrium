@@ -78,11 +78,11 @@ local function capture_on(key)
     return kv[key] ~= "off"
 end
 
--- The graphics card's memory: a local model in LM Studio can hold 20 GB of
+-- The graphics card's memory: a local model (llama.cpp) can hold 20 GB of
 -- it, so gamemode ON unloads them all and OFF says so (Settings > AI &
 -- models, ~/.config/hypr/scripts/llm-gpu.py; its unload_for_games /
--- reload_after_games switches decide, and with LM Studio not running it
--- does nothing, without starting it). Run in the background: lms takes a
+-- reload_after_games switches decide, and with the engine not running it
+-- does nothing, without starting it). Run in the background: an unload takes a
 -- second or two, the game should not wait for it.
 local llm_gpu = "~/.config/hypr/scripts/llm-gpu.py gamemode "
 

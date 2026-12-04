@@ -107,7 +107,7 @@ class Page:
         self.steps = Chips(lambda k: self.change(ASSISTANT, "set", "max_steps", str(k)))  # noqa: F405
         self.steps.widget.set_max_children_per_line(6)
         w.pack_start(self.steps.widget, False, False, 0)
-        w.pack_start(details(wrapped("Automatic: the big default model when LM Studio has it loaded already, "  # noqa: F405
+        w.pack_start(details(wrapped("Automatic: the big default model when the engine has it loaded already, "  # noqa: F405
                                      "else the quick one. Never a cloud model, never in gamemode, never one "
                                      "that would not fit on the graphics card next to what is loaded -- it "
                                      "then says why instead. Each tool step shows in the chat.")),

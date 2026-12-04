@@ -1,0 +1,37 @@
+# llama.cpp's llama-server, the desktop's local-model engine (the default:
+# ~/.config/hypr/scripts/llm_models.py has the why). One server in router
+# mode at http://127.0.0.1:8080: the OpenAI API (/v1/chat/completions,
+# /v1/models) for every local model in ~/.local/share/llama.cpp/models, each
+# loaded when first asked for (or by llm_models.ensure_local through POST
+# /models/load) and put to sleep after 30 min idle. `llm-limits.py run`
+# builds the command line (llama_argv: the models folder, presets.ini, the
+# context and slots in Settings > AI & models) and execs llama-server, so
+# the models it loads are its children, in this unit's cgroup: the RAM, CPU
+# and priority limits in llama-server.service.d/limits.conf (written by
+# `llm-limits.py apply` from ~/.local/state/hypr/llm.json) hold for all.
+#
+# Started at login: with no model loaded it holds a few MB. llama-server is
+# Fedora's llama-cpp package (install.sh), or a build of your own in
+# ~/.local/bin (one with the backend your card needs). Anything more for it
+# -- the GPU layers, flash attention -- goes in a drop-in of your own as
+# llama-server's LLAMA_ARG_* variables (Environment=LLAMA_ARG_N_GPU_LAYERS=99).
+[Unit]
+Description=llama.cpp server (the local models), inside the local-model limits
+After=network.target
+
+[Service]
+Type=exec
+# This unit is llama.cpp's whatever llm.json's "engine" says.
+Environment=LLM_ENGINE=llamacpp
+ExecStart=/usr/bin/python3 %h/.config/hypr/scripts/llm-limits.py run
+ExecStartPost=/usr/bin/python3 %h/.config/hypr/scripts/llm-limits.py wait 60
+TimeoutStartSec=120
+TimeoutStopSec=30
+# The RAM limit's OOM killer ends the biggest process (a model's
+# llama-server); the router stays up and the load reports why.
+OOMPolicy=continue
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

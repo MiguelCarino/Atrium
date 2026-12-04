@@ -20,6 +20,7 @@ hyprpaper.service
 hyprpolkitagent.service
 island.service
 launcher.service
+llama-server.service
 mako.service
 osd.service
 phone-handoff.service

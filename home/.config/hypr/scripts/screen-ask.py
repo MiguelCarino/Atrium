@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Ask about the screen: grab part of it, ask a question in plain words
 ("what is this error", "translate it", "turn this table into CSV"), and a
-LOCAL vision model in LM Studio answers. Nothing leaves the machine.
+LOCAL vision model answers (llama.cpp, the desktop's engine; or LM Studio
+where that is the engine). Nothing leaves the machine.
 
     screen-ask.py [region]          drag a box (slurp), then the question card
     screen-ask.py window            the focused window
@@ -33,9 +34,10 @@ separated lines -- to_csv()) and Ask a follow-up (the conversation, picture
 included, is kept for the next question). Enter asks, Escape closes.
 
 WHICH MODEL (pick_model(), using llm_models.py and llm-gpu.py's fit_now
-the way llm-worker.py's ready() does): LM Studio's own list
-(/api/v0/models) says which models take pictures (type "vlm": gemma-4-e4b,
-and the Qwen3.6 / 3.8 27Bs, which ship an mmproj). In order:
+the way llm-worker.py's ready() does): the engine's own list
+(llm_models.server_rows) says which models take pictures (type "vlm": those
+with a vision projector, an mmproj file -- gemma-4-e4b, the Qwen3.6 / 3.8
+27Bs). In order:
     1. one already loaded: the cheapest choice, it costs nothing more
     2. else the "quick", then "worker", then "default" setting (Settings > AI
        & models), then the smallest -- the first that FITS on the graphics card
@@ -65,7 +67,6 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NOTIFY = os.path.join(HERE, "notify")  # notify-send with the theme's mascot (mascot_notify.py)
@@ -284,23 +285,10 @@ def image_url(png):
 
 # -- the model -------------------------------------------------------------------------------------
 def server_rows(start=True, status=lambda text: None):
-    """LM Studio's model list (/api/v0/models: type llm / vlm, state), the
-    server started first when it is down and `start`; None when it is not
-    reachable."""
-    url = f"http://localhost:{llm_models.server_port()}/api/v0/models"
-    for attempt in range(2):
-        try:
-            with urllib.request.urlopen(url, timeout=5) as resp:
-                return json.load(resp).get("data") or []
-        except (OSError, ValueError):
-            if attempt or not start or not os.access(llm_models.LMS, os.X_OK):
-                return None
-            status("starting LM Studio…")
-            try:
-                llm_models._lms("server", "start", timeout=60)
-            except (OSError, subprocess.SubprocessError):
-                return None
-    return None
+    """The engine's model list (llm_models.server_rows: type llm / vlm,
+    state), the server started first when it is down and `start`; None
+    when it is not reachable."""
+    return llm_models.server_rows(start, status)
 
 
 def candidates(rows, prefer, sizes, need_vision=True):
@@ -344,18 +332,20 @@ def _fit(model):
 
 
 def pick_model(status=lambda text: None, need_vision=True, load=True):
-    """(LM Studio key, None) ready to ask, or (None, why). load=False only
+    """(the model's key, None) ready to ask, or (None, why). load=False only
     says what it would pick ("which")."""
     if llm_models._gamemode_on():
         return None, "gamemode is on: the graphics card belongs to the game"
     rows = server_rows(start=load, status=status)
     if rows is None:
-        return None, ("LM Studio is not running; it is started when you ask" if not load else
-                      "LM Studio's server did not start (lms server start)")
+        engine = llm_models.engine_label()
+        return None, (f"{engine} is not running; it is started when you ask" if not load else
+                      f"{engine}'s server did not start")
     cands = candidates(rows, _prefer(), _sizes(), need_vision)
     if not cands:
-        return None, ("no installed model takes pictures (LM Studio: a model with an mmproj, e.g. "
-                      "gemma-4-e4b)" if need_vision else "LM Studio has no chat model")
+        return None, ("no installed model takes pictures (one with an mmproj file, e.g. gemma-4-e4b: "
+                      "Settings > AI & models, Download)" if need_vision else
+                      f"{llm_models.engine_label()} has no chat model")
     for key, loaded in cands:
         if loaded:
             return key, None
@@ -424,7 +414,7 @@ def ocr_command(arg, delete=False):
         png = arg
     try:
         text, how = ocr_text(png)
-    except Exception as exc:    # noqa: BLE001 -- LM Studio gone mid-way, a bad file: say so
+    except Exception as exc:    # noqa: BLE001 -- the engine gone mid-way, a bad file: say so
         text, how = "", f"{exc.__class__.__name__}: {exc}"
     finally:
         if own or (delete and owned(png)):

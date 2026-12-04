@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""LM Studio and the graphics card's memory: what is loaded, what would fit,
-and the models put away while a game runs. Settings > AI & models runs this.
+"""The local models (llama.cpp, or LM Studio: llm_models.engine()) and the
+graphics card's memory: what is loaded, what would fit, and the models put
+away while a game runs. Settings > AI & models runs this.
 
     llm-gpu.py status [--json]        the card's memory and who uses it, the
                                       loaded models, the installed ones with
@@ -21,8 +22,9 @@ and the models put away while a game runs. Settings > AI & models runs this.
 The switches, in ~/.local/state/hypr/llm-gpu.conf (key=value lines, like
 capture.conf; a missing key is its default):
 
-    unload_for_games    on   gamemode ON unloads every LM Studio model
-                             (`lms unload --all`), the list of them kept in
+    unload_for_games    on   gamemode ON unloads every local model (POST
+                             /models/unload to llama.cpp, `lms unload` to
+                             LM Studio), the list of them kept in
                              llm-gpu-unloaded.json next to it
     reload_after_games  off  gamemode OFF loads that list again; when off,
                              the list is only kept, and the Settings page
@@ -31,10 +33,11 @@ capture.conf; a missing key is its default):
                              out of a game may not want -- and a model is
                              loaded again anyway the next time it is asked)
 
-Never wakes LM Studio to put it away: with neither its daemon (llmster)
-nor a llama-server running -- both read from /proc -- `gamemode on`,
-`unload` and `status` do not run lms at all, so gamemode costs one Python
-start when LM Studio is down.
+Never wakes the engine to put it away: llama.cpp is asked over HTTP only
+when its /health answers; with neither LM Studio's daemon (llmster) nor a
+llama-server running -- both read from /proc -- `gamemode on`, `unload` and
+`status` do not run lms at all. Gamemode costs one Python start when the
+engine is down.
 
 THE FIT CALCULATOR (fit() and kv_bytes(), pure, tests/test_settings_ai.py):
 
@@ -95,7 +98,6 @@ import json
 import os
 import re
 import struct
-import subprocess
 import sys
 import time
 
@@ -121,7 +123,7 @@ KV_ELEM = 2                 # bytes: f16 K and V
 SSM_ELEM = 4                # bytes: f32 recurrent state
 UBATCH = 512                # llama.cpp's ubatch: a sliding-window cache keeps this many more
 KV_PER_B = 10 * 1024        # bytes per token per billion parameters, the rule of thumb
-LMS_DEFAULT_PARALLEL = 4    # what LM Studio loads with when not told (seen: GLM came up with 4)
+LMS_DEFAULT_PARALLEL = 4    # the slots a model gets when not told: llama-server's auto (4), and LM Studio's (GLM came up with 4)
 AGENT_PROMPT = 19000        # tokens of a coding agent's own prompt and tools
 SLOT_WARN = 24 * 1024       # a slot sure of fewer tokens than this gets a warning
 VERDICT_TEXT = {"fits": "fits", "tight": "tight", "won't fit": "won't fit (would spill to RAM: slow)"}
@@ -160,8 +162,8 @@ def write_conf(key, value, path=None):
 # -- the GGUF header -----------------------------------------------------------------
 _SCALAR = {0: "B", 1: "b", 2: "H", 3: "h", 4: "I", 5: "i", 6: "f", 7: "?", 10: "Q", 11: "q", 12: "d"}
 HOST_TENSORS = re.compile(r"per_layer_token_embd\.")   # kept in RAM by llama.cpp (input tensors)
-META_VERSION = 2            # in the cache's stamp: bumped when gguf_meta() keeps more
-_KEEP = re.compile(r"general\.architecture$|[a-z0-9_]+\.(block_count|embedding_length|attention\.|"
+META_VERSION = 3            # in the cache's stamp: bumped when gguf_meta() keeps more
+_KEEP = re.compile(r"general\.architecture$|[a-z0-9_-]+\.(block_count|embedding_length|context_length|pooling_type|attention\.|"
                    r"full_attention_interval|ssm\.)")
 
 
@@ -232,12 +234,15 @@ def gguf_meta(path):
 
 
 def model_file(path, root=None):
-    """The .gguf on disk for lms ls's "path": "publisher/repo/file.gguf"
-    as is, or for an indexed key ("qwen/qwen3.8-27b") the weights (not the
-    mmproj-) file in the folder whose name starts with its last part."""
+    """The .gguf on disk for a model's "path": an absolute one (llama.cpp's)
+    as is; lms ls's "publisher/repo/file.gguf" under LM Studio's folder, or
+    for an indexed key ("qwen/qwen3.8-27b") the weights (not the mmproj-)
+    file in the folder whose name starts with its last part."""
     root = root or llm_models.LMS_MODELS
     if not path:
         return None
+    if os.path.isabs(path):
+        return path if os.path.isfile(path) else None
     if path.count("/") >= 2:
         full = os.path.join(root, path)
         return full if os.path.isfile(full) else None
@@ -446,7 +451,10 @@ def servers():
 
 
 def running():
-    """Is any of LM Studio up (without asking lms, which would wake it)?"""
+    """Is the engine up? llama.cpp: its /health. LM Studio: a llama-server
+    or its daemon in /proc (asking lms would wake it)."""
+    if llm_models.engine() == "llamacpp":
+        return llm_models.llama_up()
     return bool(servers()) or llm_models._daemon_running()
 
 
@@ -515,22 +523,18 @@ def gpu():
     return card_info(card, procs, names)
 
 
-def lms_ps():
-    """lms ps --json, only while LM Studio is up; [] otherwise."""
+def loaded():
+    """What the engine has loaded (llm_models.loaded_models(): `lms ps`'s
+    rows, or llama.cpp's put the same way), only while it is up; []
+    otherwise."""
     if not running():
         return []
-    try:
-        out = subprocess.run([llm_models.LMS, "ps", "--json"], capture_output=True, text=True,
-                             timeout=30).stdout
-        rows = llm_models._json_out(out) or []
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return []
-    return [r for r in rows if isinstance(r, dict) and r.get("modelKey")]
+    return [r for r in llm_models.loaded_models() if isinstance(r, dict) and r.get("modelKey")]
 
 
 def installed_rows():
-    """llm_models' cache of lms ls (it is refreshed by `llm_models.py
-    refresh`; a model deleted since drops out there)."""
+    """llm_models' cache of the engine's models (it is refreshed by
+    `llm_models.py refresh`; a model deleted since drops out there)."""
     return llm_models._read_cache().get("models") or []
 
 
@@ -564,10 +568,10 @@ def write_unloaded(data):
 def status():
     ctx, parallel = llm_models.local_options()
     card = gpu()
-    loaded = lms_ps()
+    loaded_rows = loaded()
     rows = installed_rows()
     known = {r["modelKey"]: r for r in rows}
-    aliases = alias_map(rows + [r for r in loaded if r["modelKey"] not in known])
+    aliases = alias_map(rows + [r for r in loaded_rows if r["modelKey"] not in known])
     now_ms = time.time() * 1000
     procs = servers()
     by_pid = {p["pid"]: p for p in procs}
@@ -580,15 +584,18 @@ def status():
         for p in card["procs"]:
             if p["pid"] in by_pid:
                 key = file_to_key.get(by_pid[p["pid"]]["model"])
-                p["name"] = "LM Studio: " + (aliases.get(key) or os.path.basename(by_pid[p["pid"]]["model"]))
-                p["lmstudio"] = True
+                p["name"] = llm_models.engine_label() + ": " + (
+                    aliases.get(key) or os.path.basename(by_pid[p["pid"]]["model"]) or "the server")
+                p["engine"] = True
     total = card["total"] if card else 0
     loaded_out = []
-    for r in loaded:
+    llama = llm_models.engine() == "llamacpp"
+    for r in loaded_rows:
         loaded_out.append({"key": r["modelKey"], "alias": aliases.get(r["modelKey"], r["modelKey"]),
                            "identifier": r.get("identifier") or r["modelKey"], "size": r.get("sizeBytes") or 0,
                            "context": r.get("contextLength"), "parallel": r.get("parallel"),
-                           "status": r.get("status") or "", "ttl_left": ttl_left(r, now_ms)})
+                           "status": r.get("status") or "", "ttl_left": ttl_left(r, now_ms),
+                           "sleep_after": llm_models.LOCAL_TTL if llama else None})
     loaded_keys = {r["key"] for r in loaded_out}
     installed = []
     for r in rows:
@@ -598,10 +605,13 @@ def status():
         installed.append({"key": r["modelKey"], "alias": aliases.get(r["modelKey"], r["modelKey"]),
                           "label": r.get("displayName") or r["modelKey"], "size": r.get("sizeBytes") or 0,
                           "params": r.get("paramsString") or "", "quant": r.get("quant") or "",
-                          "tools": bool(r.get("trainedForToolUse")), "max_context": r.get("maxContextLength"),
+                          "tools": None if r.get("trainedForToolUse") is None else bool(r["trainedForToolUse"]),
+                          "vision": bool(r.get("vision")), "max_context": r.get("maxContextLength"),
                           "kv": kv, "kv_how": how, "fit": verdict, "loaded": r["modelKey"] in loaded_keys})
     installed.sort(key=lambda m: m["alias"])
-    return {"running": running(), "gpu": card, "loaded": loaded_out, "installed": installed,
+    return {"running": running(), "engine": llm_models.engine(), "engine_label": llm_models.engine_label(),
+            "engine_installed": llm_models.engine_installed(), "engine_url": llm_models.local_base(),
+            "lms_installed": llm_models.engine_installed("lmstudio"), "gpu": card, "loaded": loaded_out, "installed": installed,
             "context": ctx, "parallel": parallel, "default_parallel": LMS_DEFAULT_PARALLEL,
             "per_slot": per_slot(ctx, parallel), "slot_warning": slot_warning(ctx, parallel),
             "settings": read_conf(), "unloaded": read_unloaded(), "stale": llm_models.stale(),
@@ -634,10 +644,6 @@ def _lock():
     return handle
 
 
-def _lms(*args, timeout=60):
-    return subprocess.run([llm_models.LMS, *args], capture_output=True, text=True, timeout=timeout)
-
-
 def find_loaded(word, loaded):
     w = word.lower()
     rows = installed_rows()
@@ -652,19 +658,20 @@ def find_loaded(word, loaded):
 
 def unload(word):
     if not running():
-        return "nothing is loaded (LM Studio is not running)"
+        return f"nothing is loaded ({llm_models.engine_label()} is not running)"
+    rows = loaded()
     if word == "--all":
-        r = _lms("unload", "--all")
-        if r.returncode:
-            raise RuntimeError("lms unload --all failed: " + (r.stderr or r.stdout).strip()[-200:])
+        failed = [why for ok, why in (llm_models.unload(r.get("identifier") or r["modelKey"]) for r in rows)
+                  if not ok]
+        if failed:
+            raise RuntimeError("unload failed: " + failed[0])
         return "unloaded every model"
-    loaded = lms_ps()
-    row = find_loaded(word, loaded)
+    row = find_loaded(word, rows)
     if row is None:
         raise RuntimeError(f"{word} is not loaded")
-    r = _lms("unload", row.get("identifier") or row["modelKey"])
-    if r.returncode:
-        raise RuntimeError("lms unload failed: " + (r.stderr or r.stdout).strip()[-200:])
+    ok, why = llm_models.unload(row.get("identifier") or row["modelKey"])
+    if not ok:
+        raise RuntimeError("unload failed: " + why)
     return f"unloaded {word}"
 
 
@@ -693,15 +700,16 @@ def gamemode(state):
             if read_conf()["unload_for_games"] != "on":
                 return "unload_for_games is off"
             if not running():
-                return "LM Studio is not running"
-            loaded = lms_ps()
-            if not loaded:
+                return f"{llm_models.engine_label()} is not running"
+            rows = loaded()
+            if not rows:
                 return "nothing loaded"
             write_unloaded({"time": int(time.time()), "game_over": None, "models": [
                 {k: r.get(k) for k in ("modelKey", "identifier", "contextLength", "parallel", "ttlMs")}
-                for r in loaded]})
-            _lms("unload", "--all")
-            return "unloaded " + ", ".join(r["modelKey"] for r in loaded)
+                for r in rows]})
+            for r in rows:
+                llm_models.unload(r.get("identifier") or r["modelKey"])
+            return "unloaded " + ", ".join(r["modelKey"] for r in rows)
         left = read_unloaded()
         if not left:
             return "nothing was unloaded"
@@ -739,7 +747,7 @@ def main(argv):
             for m in data["installed"]:
                 fitness = m["fit"]["text"] if m["fit"] else "?"
                 print(f"  {m['alias']:24} {gb(m['size']):>8}  KV {gb(m['kv'])} ({m['kv_how']})  {fitness}")
-            print(f"context {data['context']}, slots {data['parallel'] or 'LM Studio default'}, "
+            print(f"context {data['context']}, slots {data['parallel'] or 'the engine default'}, "
                   f"{data['per_slot']} per slot")
             print("settings:", data["settings"])
             return 0

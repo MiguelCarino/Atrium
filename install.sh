@@ -29,7 +29,7 @@
 #                     driver and video-encoding packages for those only --
 #                     the NVIDIA driver (akmod-nvidia) only on an NVIDIA
 #                     card, VA-API on AMD / Intel -- and says what works
-#                     less well without a card or without LM Studio
+#                     less well without a card or without a local model
 #   3. your config    any of ~/.config/hypr, waybar, mako, ... that already
 #                     exists is COPIED to a dated backup folder first; then the
 #                     desktop's files are copied in (nothing of yours deleted)
@@ -343,7 +343,7 @@ if (( ${#vendors[@]} == 0 )); then
     warn "No graphics card was found. The desktop works; what changes without one:"
     warn "  screen recording and instant replay encode on the CPU (x264, 30 fps)"
     warn "  the bar's GPU pill is hidden and Railguard does not watch GPU memory"
-    warn "  local AI models (LM Studio) and voice typing run on the CPU: slowly"
+    warn "  local AI models (llama.cpp) and voice typing run on the CPU: slowly"
 elif [[ " ${vendors[*]} " != *" nvidia "* && " ${vendors[*]} " != *" amd "* ]]; then
     note "An Intel graphics chip only: local AI models run in RAM, slowly -- pick small ones."
 fi
@@ -532,11 +532,17 @@ note "need models and Python packages (2-5 GB). Everything else works without th
 if ask "Set them up now? (extras/setup-extras.sh can do it later)" n; then
     run "$REPO/extras/setup-extras.sh"
 fi
-note "Local AI models: install LM Studio (lmstudio.ai), then pick models in Settings > AI & models."
-if ! [[ -x $HOME/.lmstudio/bin/lms ]] && ! command -v lms >/dev/null 2>&1; then
-    warn "LM Studio is not installed. Until it is, the assistant, voice commands, asking about"
-    warn "the screen and the written summaries (daily brief, journal) do not answer; the rest"
-    warn "of the desktop (and voice typing, spoken replies, the camera features) works without it."
+note "Local AI models run in llama.cpp (llama-server.service, http://127.0.0.1:8080): download"
+note "one in the LLM chat window's model manager or with the launcher's ?get, then pick it in"
+note "Settings > AI & models."
+if ! command -v llama-server >/dev/null 2>&1 && ! [[ -x $HOME/.local/bin/llama-server ]]; then
+    warn "llama.cpp's llama-server is not installed (sudo dnf install llama-cpp). Until it is, the"
+    warn "assistant, voice commands, asking about the screen and the written summaries (daily brief,"
+    warn "journal) do not answer; the rest of the desktop (and voice typing, spoken replies, the"
+    warn "camera features) works without it."
+elif [[ " ${vendors[*]} " == *" nvidia "* || " ${vendors[*]} " == *" intel "* ]]; then
+    note "Fedora's llama-cpp runs on the CPU and AMD cards (ROCm): for this card's GPU, put a"
+    note "llama-server built for it (CUDA or Vulkan) in ~/.local/bin, and the desktop uses that one."
 fi
 
 # Another desktop on this machine (GNOME, Plasma, COSMIC) shares some of

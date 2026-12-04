@@ -29,6 +29,11 @@ voice = helpers.import_script("voice.py")
 
 
 class Reaper(unittest.TestCase):
+    def setUp(self):
+        for p in (mock.patch.object(limits, "ENGINE", "lmstudio"), mock.patch.object(limits, "UNIT", "lmstudio.service")):
+            p.start()
+            self.addCleanup(p.stop)
+
     def test_busy_while_a_model_is_loaded(self):
         self.assertEqual(limits.reap_decision(["nomic"], 0, 100.0, 5000.0), ("busy", None))
 

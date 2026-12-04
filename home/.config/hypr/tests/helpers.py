@@ -30,6 +30,10 @@ for var, sub in (("XDG_STATE_HOME", "state"), ("XDG_CACHE_HOME", "cache"), ("XDG
     os.makedirs(os.path.join(SCRATCH, sub), exist_ok=True)
     os.environ[var] = os.path.join(SCRATCH, sub)
 os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)    # a stray hyprctl call fails instead of acting
+# The local-model engine is llama.cpp for the whole run, whatever this
+# machine's llm.json says (llm_models.engine()); the LM Studio tests say so
+# themselves.
+os.environ["LLM_ENGINE"] = "llamacpp"
 # bar_signals.poke() is a no-op for the whole run (a fake kill= passed in
 # still counts): a script under test that redraws a pill never signals the
 # live bar -- nor does any script a test runs as a subprocess (it inherits

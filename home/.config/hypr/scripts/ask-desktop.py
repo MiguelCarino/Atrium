@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Ask your desktop: questions about your own files, clipboard and what you
-were doing, answered by a LOCAL model (LM Studio) -- nothing leaves the
+were doing, answered by a LOCAL model (llama.cpp) -- nothing leaves the
 machine.
 
     ask-desktop.py "what was I working on yesterday at 3pm"
@@ -68,7 +68,7 @@ stack of dialogs (the assistant's read_file asks, one file at a time).
 
 Model: the launcher's "quick" model if that is a local one, else its
 "default" if local, else the first local model (llm_models.py) -- loaded
-through llm_models.ensure_local, so LM Studio starts if it has to.
+through llm_models.ensure_local, so the engine starts if it has to.
 """
 import datetime
 import json
@@ -502,7 +502,7 @@ def pick_model():
         gpu = llm_models._gpu_module()
         verdict = gpu.fit_now(wanted) if wanted else None
         if verdict and verdict["verdict"] == "won't fit":
-            for row in gpu.lms_ps():
+            for row in gpu.loaded():
                 if row.get("type", "llm") != "llm":      # the index's embedding model
                     continue
                 m = llm_models.resolve(row.get("modelKey", ""), local, prefix=False)
@@ -521,7 +521,7 @@ def chat(model, messages, tools=True, offered=None):
             "reasoning_effort": "none"}
     if tools:
         body["tools"] = TOOLS if offered is None else offered
-    req = urllib.request.Request(f"http://localhost:{llm_models.server_port()}/v1/chat/completions",
+    req = urllib.request.Request(f"{llm_models.local_base()}/v1/chat/completions",
                                  data=json.dumps(body).encode(), headers={"content-type": "application/json"})
     started = time.time()
     with urllib.request.urlopen(req, timeout=CALL_TIMEOUT) as resp:
@@ -580,7 +580,7 @@ def ask(question):
     offered = allowed_tools(sources)
     model = pick_model()
     if model is None:
-        return "No local model in LM Studio (lms ls shows none).", []
+        return (f"No local model in {llm_models.engine_label()}: download one in Settings > AI & models.", [])
     ok, why = llm_models.ensure_local(model)
     if not ok:
         return f"Could not start the local model: {why}", []

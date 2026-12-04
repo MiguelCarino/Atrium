@@ -1,18 +1,27 @@
 #!/usr/bin/env python3
-"""LM Studio inside limits: how much RAM and CPU the local models may take,
-and whether they give way to the desktop. Settings > AI & models sets them.
+"""The local-model engine inside limits: how much RAM and CPU the local
+models may take, and whether they give way to the desktop. Settings > AI &
+models sets them. The engine is llm_models.engine(): llama.cpp (the
+default) or LM Studio (an extra); the limits are its user unit's.
 
-LM Studio's daemon is llmster (~/.lmstudio/llmster/<version>/llmster); each
-loaded model is a llama-server it starts as its child. Left to itself, the
-daemon is started by whichever program first runs `lms`, so it ends up in
-that program's cgroup, where no limit can be put. lmstudio.service (a user
-unit in ~/.config/systemd/user) runs it instead, in the foreground -- llmster
-does not fork away: `lms` itself starts it the same way, detached, and the
-pid it runs as is the one in ~/.lmstudio/.internal/llmster-pid.lock -- so
-the llama-servers are in the unit's cgroup too, and the limits hold for all
-of them. The unit is not started at login: llm_models.ensure_local (the
-launcher, llm-chat, `llm-gpu.py load`) starts it when a local model is
-asked for.
+llama.cpp: llama-server.service (a user unit in ~/.config/systemd/user,
+started at login) runs llama-server in router mode -- `llm-limits.py run`
+execs it with the models folder, presets.ini and llm.json's context and
+slots (llama_argv()) -- and every model it loads is a llama-server child in
+the unit's cgroup, so the limits hold for all of them. It holds next to
+nothing with no model loaded, and puts an idle model to sleep itself
+(--sleep-idle-seconds), so there is no reaper for it.
+
+LM Studio: its daemon is llmster (~/.lmstudio/llmster/<version>/llmster);
+each loaded model is a llama-server it starts as its child. Left to itself,
+the daemon is started by whichever program first runs `lms`, so it ends up
+in that program's cgroup, where no limit can be put. lmstudio.service runs
+it instead, in the foreground -- llmster does not fork away: `lms` itself
+starts it the same way, detached, and the pid it runs as is the one in
+~/.lmstudio/.internal/llmster-pid.lock -- so the llama-servers are in the
+unit's cgroup too. That unit is not started at login:
+llm_models.ensure_local (the launcher, llm-chat, `llm-gpu.py load`) starts
+it when a local model is asked for.
 
 The settings, in ~/.local/state/hypr/llm.json next to the model roles:
 
@@ -35,14 +44,14 @@ manager's 8 MB memlock limit means it cannot today: its weights are then
 ordinary pages, and file cache in the cgroup is dropped before anything is
 killed.)
 
-`apply` writes lmstudio.service.d/limits.conf (so the next start has them)
+`apply` writes <unit>.d/limits.conf (so the next start has them)
 and, when the unit is running, sets the same with `systemctl --user
 set-property --runtime` (MemoryMax, CPUQuota and the weights change live).
 Nice cannot change on a running service: turning low priority on renices
-the running processes' threads to 10; turning it off takes effect when LM
-Studio next starts (an unprivileged process cannot raise its priority).
+the running processes' threads to 10; turning it off takes effect when the
+engine next starts (an unprivileged process cannot raise its priority).
 
-The idle reaper: llmster holds 1-1.7 GB with nothing loaded, so a daemon
+The idle reaper (LM Studio only): llmster holds 1-1.7 GB with nothing loaded, so a daemon
 started for a few embeddings (desktop-index's hourly run) or a chat that
 ended is stopped after REAP_IDLE_S of: no model loaded (LM Studio's own
 /api/v0/models; the embedding model unloads itself after its TTL) and no
@@ -53,21 +62,25 @@ unit is stopped -- never a daemon running outside it (the app, a terminal
 from llm_models.ensure_local and desktop-index's embedding_model. When it
 first saw it idle is kept in $XDG_RUNTIME_DIR/lmstudio-idle.json.
 
-A daemon running OUTSIDE the unit (started by the LM Studio app, or by a
-terminal `lms`) is never stopped behind your back: the status says so, and
+An LM Studio daemon running OUTSIDE the unit (started by the LM Studio app,
+or by a terminal `lms`) is never stopped behind your back: the status says so, and
 `adopt` restarts it under the unit -- refused while a model is answering;
 the models are unloaded (they load again the next time they are asked for).
 
-    llm-limits.py status [--json]   the limits, and LM Studio's memory and
+    llm-limits.py status [--json]   the limits, and the engine's memory and
                                     CPU use against them, inside or outside
     llm-limits.py set KEY VALUE     one setting (checked), then `apply`
     llm-limits.py apply             the drop-in written, the live unit set
-    llm-limits.py adopt             a daemon running outside the unit
-                                    restarted inside it
-    llm-limits.py run               the unit's ExecStart: the newest
-                                    installed llmster, exec'd
-    llm-limits.py wait              the unit's ExecStartPost: until `lms`
-                                    can talk to the daemon (60 s at most)
+    llm-limits.py adopt             (LM Studio) a daemon running outside
+                                    the unit restarted inside it
+    llm-limits.py run               the unit's ExecStart: llama-server in
+                                    router mode (llama.cpp), or the newest
+                                    installed llmster (LM Studio), exec'd
+    llm-limits.py wait              the unit's ExecStartPost: until the
+                                    server answers (60 s at most)
+    llm-limits.py restart-if-idle   (llama.cpp) the unit restarted when it
+                                    runs with no model loaded: a new context
+                                    or slot count takes effect
     llm-limits.py reap [--idle-min N]
                                     lmstudio-reap.timer's run (every 5 min
                                     while the unit is up): the unit stopped
@@ -89,7 +102,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llm_models  # noqa: E402
 
 HOME = os.path.expanduser("~")
-UNIT = "lmstudio.service"
+ENGINE = llm_models.engine()
+UNIT = llm_models.engine_unit(ENGINE)
+LABEL = llm_models.engine_label(ENGINE)
 CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
 UNIT_FILE = os.path.join(CONFIG, "systemd", "user", UNIT)
 DROPIN = os.path.join(CONFIG, "systemd", "user", UNIT + ".d", "limits.conf")
@@ -270,7 +285,7 @@ def apply():
         out.append(f"{UNIT} is not installed: the limits hold once it is")
         return out
     if not unit_active():
-        out.append("LM Studio is not running under the limits now: they hold from its next start")
+        out.append(f"{LABEL} is not running under the limits now: they hold from its next start")
         return out
     live = [f"{n}={v}" for n, v in properties(lim, mach["cpus"]) if n != "Nice"]
     r = _systemctl("set-property", "--runtime", UNIT, *live)
@@ -283,7 +298,7 @@ def apply():
         if n:
             out.append(f"reniced {n} threads to {want}")
     elif not want and any(nice_of(p) > 0 for p in pids):
-        out.append("normal priority takes effect when LM Studio next starts (a running process cannot "
+        out.append(f"normal priority takes effect when {LABEL} next starts (a running process cannot "
                    "raise its own priority)")
     return out
 
@@ -321,7 +336,7 @@ def set_limit(key, value):
     return apply()
 
 
-# -- where LM Studio runs ------------------------------------------------------------
+# -- where the engine runs ------------------------------------------------------------
 def cgroup_dir():
     """The unit's cgroup folder under /sys/fs/cgroup, or None while it is
     not running."""
@@ -344,8 +359,9 @@ def cgroup_pids(cg=None):
 
 
 def lm_procs(proc=None):
-    """[{pid, comm, cgroup}] of LM Studio's processes (the daemon or the
-    app, and llama-servers), from /proc (asking lms would wake it)."""
+    """[{pid, comm, cgroup}] of the engine's processes (LM Studio's daemon
+    or app, and llama-servers -- llama.cpp's router and its models are all
+    llama-server), from /proc (asking lms would wake it)."""
     proc = proc or PROC
     out = []
     try:
@@ -371,7 +387,12 @@ def in_unit(group):
 
 
 def placement(procs):
-    """"none" (no daemon), "inside" (it runs in the unit) or "outside"."""
+    """"none" (no daemon), "inside" (it runs in the unit) or "outside".
+    llama.cpp: inside while a llama-server runs in the unit, else none (a
+    llama-server of its own elsewhere -- a terminal, a container -- is not
+    this desktop's to move)."""
+    if ENGINE == "llamacpp":
+        return "inside" if any(p["comm"] == MODEL_PROC and in_unit(p["cgroup"]) for p in procs) else "none"
     daemons = [p for p in procs if p["comm"] in DAEMONS]
     if not daemons:
         return "none"
@@ -379,7 +400,11 @@ def placement(procs):
 
 
 def daemon_ready():
-    """Does the daemon answer lms (its /lms-status) on one of lms's ports?"""
+    """Does the engine answer? llama.cpp: GET /health. LM Studio: the
+    daemon's /lms-status on one of lms's ports."""
+    if ENGINE == "llamacpp":        # this machine's own, whichever llama-server the desktop asks
+        url = llm_models.llama_url()
+        return llm_models.llama_up(base=url if llm_models.llama_is_local(url) else llm_models.LLAMA_URL)
     for port in DAEMON_PORTS:
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/lms-status", timeout=1) as r:
@@ -404,7 +429,21 @@ def ensure_daemon(status=lambda text: None):
     when it is not running. Returns a line for the caller to show ("" when
     all is as it should be): it runs outside the limits, or the unit would
     not start (lms then starts it the old way). Without the unit file,
-    nothing is done (the old way)."""
+    nothing is done (the old way). llama.cpp: its unit started when it is
+    not running; without the unit file there is no other way, and the line
+    says so."""
+    if ENGINE == "llamacpp":
+        if not unit_installed():
+            return f"{UNIT} is not installed (install.sh, or sync.sh, puts it in ~/.config/systemd/user)"
+        if unit_active():
+            return ""
+        status("starting llama.cpp…")
+        try:
+            write_dropin()
+            r = _systemctl("start", UNIT, timeout=150)
+        except (OSError, subprocess.SubprocessError) as exc:
+            return f"{UNIT} did not start: {exc}"
+        return "" if r.returncode == 0 else f"{UNIT} did not start: " + (r.stderr or r.stdout).strip()[-200:]
     if not unit_installed():
         return ""
     where = placement(lm_procs())
@@ -450,7 +489,7 @@ def oom_reason(before, after, name, ram_gb):
     """ensure_local's why for a failed load the limit ended, or ""."""
     if before is None or after is None or after <= before:
         return ""
-    return (f"{name} hit LM Studio's RAM limit of {ram_gb} GB and was ended: raise the limit in "
+    return (f"{name} hit {LABEL}'s RAM limit of {ram_gb} GB and was ended: raise the limit in "
             "Settings > AI & models, or use a smaller model or context")
 
 
@@ -521,18 +560,22 @@ def status(sample=0.5):
     lim = limits(mach=mach)
     procs = lm_procs()
     where = placement(procs)
+    if ENGINE == "llamacpp":
+        procs = [p for p in procs if in_unit(p["cgroup"])]
     active = unit_active() if unit_installed() else False
     cg = cgroup_dir() if active else None
     pids = [p["pid"] for p in procs]
     use = usage(cg if where == "inside" else None, pids, sample, mach["cpus"]) if procs else {}
-    daemon = next((p for p in procs if p["comm"] in DAEMONS), None)
+    daemon = next((p for p in procs if p["comm"] in DAEMONS or ENGINE == "llamacpp"), None)
     try:
         with open(DROPIN) as handle:
             written = handle.read() == render_dropin(lim, mach["cpus"])
     except OSError:
         written = False
     return {"machine": mach, "limits": lim, "defaults": defaults(mach), "unit": unit_installed(),
-            "active": active, "where": where, "app": bool(daemon and daemon["comm"] != "llmster"),
+            "engine": ENGINE, "label": LABEL, "unit_name": UNIT,
+            "active": active, "where": where,
+            "app": bool(ENGINE == "lmstudio" and daemon and daemon["comm"] != "llmster"),
             "outside_pids": [p["pid"] for p in procs if not in_unit(p["cgroup"])] if where == "outside" else [],
             "usage": use, "oom_kills": oom_kills(cg) if cg else None,
             "nice": nice_of(daemon["pid"]) if daemon else None, "dropin": written}
@@ -548,9 +591,9 @@ def status_lines(s):
            f"{mach['ram_gb']} GB, CPU {str(lim['cpu_limit_pct']) + '%' if lim['cpu_limit_pct'] else 'none'} "
            f"of {mach['cpus']} threads, low priority {'on' if lim['llm_low_priority'] else 'off'}"]
     if not s["unit"]:
-        out.append(f"{UNIT} is not installed: LM Studio runs the old way, with no limits")
-    where = {"none": "LM Studio is not running", "inside": f"LM Studio is running inside the limits ({UNIT})",
-             "outside": "LM Studio is running OUTSIDE the limits"
+        out.append(f"{UNIT} is not installed: {LABEL} runs the old way, with no limits")
+    where = {"none": f"{LABEL} is not running", "inside": f"{LABEL} is running inside the limits ({UNIT})",
+             "outside": f"{LABEL} is running OUTSIDE the limits"
                         + (" (the app runs it: quit the app first)" if s["app"] else ": llm-limits.py adopt")}
     out.append(where[s["where"]])
     use = s["usage"]
@@ -566,7 +609,7 @@ def status_lines(s):
             line += f"; CPU {use['cpu_pct']:.0f}% of the machine"
         out.append(line)
     if s.get("oom_kills"):
-        out.append(f"the RAM limit has ended {s['oom_kills']} process(es) since LM Studio started")
+        out.append(f"the RAM limit has ended {s['oom_kills']} process(es) since {LABEL} started")
     if s["where"] == "inside" and lim["llm_low_priority"] and (s["nice"] or 0) < LOW_NICE:
         out.append("low priority: the weights hold now, nice 10 from the next start (or llm-limits.py apply)")
     return out
@@ -576,7 +619,7 @@ def status_lines(s):
 def loaded_models(port=None, timeout=3):
     """The ids LM Studio has loaded ([] none), None when its API does not
     answer. Over HTTP: asking `lms ps` would start a CLI client."""
-    port = port or llm_models.server_port()
+    port = port or llm_models.lms_port()
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v0/models", timeout=timeout) as r:
             data = json.loads(r.read() or b"{}").get("data") or []
@@ -649,13 +692,15 @@ def reap(idle_s=REAP_IDLE_S, now=None):
     """One look (lmstudio-reap.timer): the unit stopped when it has been
     idle idle_s. The line to log."""
     now = now or time.time()
+    if ENGINE != "lmstudio":
+        return f"{LABEL} needs no reaper (it puts idle models to sleep itself)"
     if not unit_installed() or not unit_active():
         _save_idle_since(None)
         return "LM Studio's unit is not running"
     if placement(lm_procs()) != "inside":
         _save_idle_since(None)
         return "LM Studio runs outside the unit: left alone"
-    port = llm_models.server_port()
+    port = llm_models.lms_port()
     loaded = loaded_models(port)
     if loaded is None and daemon_ready():
         # The daemon is up with its HTTP server off (a restart, `lms server
@@ -684,6 +729,8 @@ def adopt():
     started again inside it. Refused while a model is answering, or while
     the LM Studio app runs it (quit the app: lms cannot stop it). The lines
     to show; RuntimeError when refused."""
+    if ENGINE != "lmstudio":
+        raise RuntimeError(f"{LABEL} always runs inside its unit ({UNIT}): nothing to adopt")
     if not unit_installed():
         raise RuntimeError(f"{UNIT} is not installed")
     procs = lm_procs()
@@ -749,10 +796,65 @@ def newest_llmster(root=None):
         return None
 
 
+def llama_argv(exe, data, presets=True):
+    """llama-server's command line for the unit: router mode over the models
+    folder (and presets.ini, when there is one), on llama_url()'s port when
+    that is this machine's (else 8080), with llm.json's context and slots
+    for every model and LOCAL_TTL before an idle one sleeps. Pure but for
+    `presets` (whether the file is there). Anything else -- the GPU layers,
+    a flash-attention switch -- goes in a drop-in as LLAMA_ARG_* variables,
+    which llama-server reads itself."""
+    from urllib.parse import urlsplit
+    url = llm_models.llama_url(data)
+    parts = urlsplit(url if llm_models.llama_is_local(url) else llm_models.LLAMA_URL)
+    ctx, par = data.get("context"), data.get("parallel")
+    ctx = ctx if isinstance(ctx, int) and llm_models.CONTEXT_RANGE[0] <= ctx <= llm_models.CONTEXT_RANGE[1] \
+        else llm_models.LOCAL_CONTEXT
+    par = par if isinstance(par, int) and llm_models.PARALLEL_RANGE[0] <= par <= llm_models.PARALLEL_RANGE[1] \
+        else None
+    argv = [exe, "--host", parts.hostname or "127.0.0.1", "--port", str(parts.port or 8080),
+            "--models-dir", llm_models.LLAMA_MODELS]
+    if presets:
+        argv += ["--models-preset", llm_models.LLAMA_PRESETS]
+    argv += ["--ctx-size", str(ctx)] + (["--parallel", str(par)] if par else [])
+    return argv + ["--sleep-idle-seconds", str(llm_models.LOCAL_TTL)]
+
+
+def run_llama():
+    """exec llama-server in router mode (llama_argv), in the foreground: the
+    unit's main process. The model list (and presets.ini) is brought up to
+    date first."""
+    exe = llm_models.llama_server_bin()
+    if not exe:
+        sys.exit(f"llm-limits: llama-server is not installed ({llm_models.LLAMA_INSTALL})")
+    os.makedirs(llm_models.LLAMA_MODELS, exist_ok=True)
+    try:
+        llm_models.refresh()
+    except Exception as exc:        # noqa: BLE001 -- an old presets.ini, or none: still start
+        print(f"llm-limits: the model list: {exc}", file=sys.stderr)
+    argv = llama_argv(exe, llm_models._raw_settings(), os.path.isfile(llm_models.LLAMA_PRESETS))
+    print("llm-limits: " + " ".join(argv), flush=True)
+    os.execv(exe, argv)
+
+
+def restart_if_idle():
+    """llama.cpp: the unit restarted when it runs with no model loaded (so
+    a new context or slot count holds now). The line to show."""
+    if ENGINE != "llamacpp" or not unit_installed() or not unit_active():
+        return "not running: the next start has the new settings"
+    if llm_models.loaded_models():
+        return "a model is loaded: the new settings hold from the next start of " + UNIT
+    r = _systemctl("restart", "--no-block", UNIT, timeout=30)
+    return f"restarted {UNIT}" if r.returncode == 0 else \
+        f"could not restart {UNIT}: " + (r.stderr or r.stdout).strip()[-200:]
+
+
 def run():
-    """exec llmster the way lms starts it (its own folder as the working
-    directory, DISPLAY when unset), in the foreground: the unit's main
-    process."""
+    """The unit's main process: llama-server (llama.cpp, run_llama), or
+    llmster exec'd the way lms starts it (its own folder as the working
+    directory, DISPLAY when unset), in the foreground."""
+    if ENGINE == "llamacpp":
+        run_llama()
     exe = newest_llmster()
     if not exe:
         sys.exit(f"llm-limits: no llmster under {LLMSTER_ROOT}")
@@ -789,6 +891,9 @@ def main(argv):
             # user unit's stdout is not filtered by it.)
             if "stopped" in line or "could not" in line or not os.environ.get("JOURNAL_STREAM"):
                 print(f"llm-limits: {line}", flush=True)
+            return 0
+        if cmd == "restart-if-idle":
+            print(restart_if_idle())
             return 0
         if cmd == "wait":
             return 0 if wait_ready(float(argv[1]) if len(argv) > 1 else 60) else 1

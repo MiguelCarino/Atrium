@@ -38,7 +38,7 @@ NEVER = ("Never for passwords or secrets: copies a password manager marks as sen
          "this computer decide, and nothing happens until you click.")
 HOW = ("Pick a region (or the focused window), then type or say a question: \"what is this error\", "
        "\"translate\", \"turn this table into CSV\". Also in the screen actions menu (Ask about this). "
-       "Screenshots are deleted when the card closes; the answer comes from LM Studio on this computer "
+       "Screenshots are deleted when the card closes; the answer comes from the local model (llama.cpp) on this computer "
        "only, never the cloud, and nothing is unloaded to make room for it.")
 
 

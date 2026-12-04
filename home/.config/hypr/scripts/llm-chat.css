@@ -146,7 +146,7 @@ window#llm-chat headerbar button.titlebutton {
 }
 
 /* The model picker: its button is a header button like the others; its
-   popover lists LM Studio's models (and Claude's, when Claude Code is installed). Palette names only, so
+   popover lists the local models (and Claude's, when Claude Code is installed). Palette names only, so
    every theme's colours reach it without a rule of its own. A popover is a
    child of the button (CSS-wise), so the header button rule above would
    reach its entries: reset here. */

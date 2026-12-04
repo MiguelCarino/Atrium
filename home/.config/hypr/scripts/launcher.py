@@ -115,7 +115,7 @@ Modes, by the first character typed:
             Shift+Enter runs it in the background, no terminal.
     ?       ask the AI ("?how do I resize a btrfs partition"): Enter asks it
             in the LLM chat window, llm-chat.py (its mascot animates while
-            the model works) -- a local LM Studio model by default, no
+            the model works) -- a local llama.cpp model by default, no
             account needed. With Claude Code installed and a Claude model
             picked, Shift+Enter starts the interactive `claude` in kitty
             instead, in ~, and the tile under it, "Start a Claude Code
@@ -149,7 +149,7 @@ Modes, by the first character typed:
             mode: Tab goes into one, Enter opens the chat there.
             A model's name as the first word picks the model for that
             question: "?gemma explain this", "?@~/proj glm fix x" -- a local
-            LM Studio model's alias ("gemma-4-e4b") or the start of one,
+            model's alias ("gemma-4-e4b") or the start of one,
             when only one starts so ("gemma", "glm"; "qwen3" is two, so it
             is a word of the prompt), server:<id> for the OpenAI-compatible
             server's, and with Claude Code installed Claude's aliases
@@ -157,8 +157,9 @@ Modes, by the first character typed:
             Any other first word is the prompt's ("?why opus" asks about
             opus). Without one, the default (llm.json, below). Every item's
             line says which ("· gemma-4-e4b (local)", "· opus"). A local
-            model is readied by the chat window (LM Studio's server
-            started, the model loaded: llm_models.py).
+            model is readied by the chat window (the engine's server --
+            llama.cpp's llama-server -- started, the model loaded:
+            llm_models.py).
             "?models" (or "?model") lists them all: Enter makes one the
             default for ? and the chat window, Shift+Enter the one for ??.
             "?models <words>" only those with every word in the name, label
@@ -166,7 +167,8 @@ Modes, by the first character typed:
             turns the box into "?get <words>".
     ?get    models to download ("?get qwen coder"; "?download ..." the same):
             GGUF repos on Hugging Face with the words, most downloaded
-            first, lmstudio-community's (LM Studio's own quantizations)
+            first, the engine's own quantizations (ggml-org's, llama.cpp's
+            own; lmstudio-community's where LM Studio is the engine)
             counted eightfold, so they come first when they are among them;
             the hero the best, "Open on Hugging Face" (its page) the tile
             after it. Each line: the variant that would be downloaded --
@@ -178,16 +180,17 @@ Modes, by the first character typed:
             within VRAM + half the RAM; "too big"), parameters ("30.5B (A3B
             active)" for a mixture of experts), downloads, likes, last
             update; "installed: ?<alias>" (and a ✓) when its folder is in
-            ~/.lmstudio/models, "downloading now" while it is. Enter
-            downloads it in the background -- `llm_models.py get`, in a
-            scope of its own, so a launcher restart does not end it: `lms
-            get https://huggingface.co/<repo>@<variant> -y --gguf`, its
-            progress one notification updated in place (once a second),
-            then "Downloaded X -- type ?<alias> to use it" or lms's error,
+            the models folder (~/.local/share/llama.cpp/models), "downloading
+            now" while it is. Enter downloads it in the background --
+            `llm_models.py get`, in a scope of its own, so a launcher
+            restart does not end it: the variant's GGUF (and its mmproj)
+            straight from huggingface.co (`lms get` where LM Studio is the
+            engine), its progress one notification updated in place (once a second),
+            then "Downloaded X -- type ?<alias> to use it" or the error,
             and the model cache refreshed (?models, the chat window's picker).
             One download per repo at a time (a lock file per repo).
-            Shift+Enter: kitty running `lms get --select`, lms's own
-            variant picker and progress bar. With less than the variant's
+            Shift+Enter: kitty running `llm_models.py select`, the
+            variants listed to pick one by its number. With less than the variant's
             size + 10 GB free on disk the line says so and Enter asks first.
             Searched HF_DELAY (0.5 s) after typing stops, in a thread, each
             query once a session.
@@ -315,9 +318,10 @@ only, what she reacts to, her reaction groups and reduce motion, each ticked
 when on; Enter flips it (reduce motion: "Mascot: reduce motion" sets it
 here, "Mascot: reduce motion follows the desktop" hands it back).
 
-Models: llm_models.py has the list -- LM Studio's from `lms ls` (kept in
-~/.cache/llm-models.json; asked again, in a thread, when the launcher opens
-and the model folders have changed, never while typing), and Claude's when
+Models: llm_models.py has the list -- the engine's (llama.cpp's models
+folder; LM Studio's `lms ls` where that is the engine), kept in
+~/.cache/llm-models.json and looked at again, in a thread, when the launcher
+opens and the model folders have changed, never while typing -- and Claude's when
 Claude Code is installed -- and the two choices, in
 ~/.local/state/hypr/llm.json: "default" (for ? and the chat window) and
 "quick" (for ??); a choice naming a Claude model without Claude Code
@@ -369,7 +373,7 @@ apps and files never leaves the machine.
 
 ?get / ?download send their words to Hugging Face's public API (no key, no
 account): one search for the most downloaded GGUF repos and one for
-lmstudio-community's, side by side, then one file-list request for each of
+the engine's own quantizer's (ggml-org), side by side, then one file-list request for each of
 the top HF_SIZED repos (their names, not what was typed). Nothing else in
 ? mode goes online on its own; "?models <words>" only reads the local list.
 
@@ -2304,7 +2308,7 @@ def model_note(model):
     the default."""
     model = model or llm_models.chosen("default")
     if model is None:
-        return "  ·  no model (LM Studio has none)"
+        return f"  ·  no model ({llm_models.engine_label()} has none)"
     return f"  ·  {model.name}" + {"local": "  (local)", "server": "  (server)"}.get(model.kind, "")
 
 
@@ -2348,7 +2352,7 @@ def tui_session_items(prompt="", cwd=None, model=None):
 
 # Models: "?gemma why is my build slow" -- a model's name as the first word
 # after ?, ?? or ?@folder picks it for that question (llm_models.split_model:
-# an LM Studio model's alias or the unambiguous start of one, server:ID, and
+# a local model's alias or the unambiguous start of one, server:ID, and
 # -- Claude Code installed -- Claude's aliases or a full claude-… id); any
 # other first word is just the prompt's.
 def set_model(key, model):
@@ -2377,7 +2381,7 @@ def model_commands():
             if key == "quick" and model.ident is None:
                 continue        # "no --model" is no answer to "which fast one"
             current = is_default if key == "default" else is_quick
-            kind = "LM Studio, local" if model.local else "Claude Code"
+            kind = f"{llm_models.engine_label()}, local" if model.local else "Claude Code"
             out.append(Item(f"{title}: {model.name}" + ("  ✓" if current else ""),
                             f"{'the one now' if current else 'Enter: use it'} {what}  ·  {kind}"
                             + (f"  ·  {model.detail}" if model.detail else ""),
@@ -2464,7 +2468,7 @@ def model_items(query=""):
         if not all(w in f"{model.name} {model.label} {model.ident or ''}".lower() for w in words):
             continue
         marks = ", ".join(w for w, on in (("for ?", is_default), ("for ??", is_quick)) if on)
-        kind = "LM Studio (local)" if model.local else "Claude Code"
+        kind = f"{llm_models.engine_label()} (local)" if model.local else "Claude Code"
         items.append(Item(model.name + (f"   ✓ {marks}" if marks else ""),
                           f"{kind}  ·  {model.label}" + (f"  ·  {model.detail}" if model.detail else "")
                           + "   --   Enter: the default, Shift+Enter: for ?? answers",
@@ -2473,26 +2477,26 @@ def model_items(query=""):
                           alt=(lambda m=model: set_model("quick", m)) if model.ident else None,
                           extra="model llm ai"))
     if not words and not any(m.local for m, _, _ in models_view()):
-        items.append(Item("No local models", "LM Studio's `lms ls` found none (or has not been "
-                          "asked yet: it is, in the background, when the launcher opens)",
+        items.append(Item("No local models", f"{llm_models.engine_label()} has none (or the list has not been "
+                          "made yet: it is, in the background, when the launcher opens)",
                           "dialog-information"))
     find = Item(f"Search downloads for {query}" if query else "Find models to download",
-                "GGUF models on Hugging Face, downloaded with LM Studio   --   Enter (or Tab): "
+                f"GGUF models on Hugging Face, downloaded for {llm_models.engine_label()}   --   Enter (or Tab): "
                 f"?get {query}".rstrip(), "folder-download", extra="model download")
     find.goto = find.complete = f"?get {query}" if query else "?get "
     return items + [find]
 
 
 def refresh_models():
-    """`lms ls` again in a thread when the model folders changed: a second
+    """The models listed again in a thread when the model folders changed: a second
     or more of node, never in the way of typing."""
     if llm_models.stale():
         threading.Thread(target=llm_models.refresh, daemon=True).start()
 
 
 # Downloads: "?get qwen coder" (or "?download ...") -- GGUF repos on Hugging
-# Face for the words, most downloaded first, LM Studio's own lmstudio-community
-# quantizations raised, downloaded with `lms get` (llm_models.get, in a scope
+# Face for the words, most downloaded first, the engine's own (ggml-org)
+# quantizations raised, downloaded straight from Hugging Face (llm_models.get, in a scope
 # of its own). Asked HF_DELAY ms after typing stops, in a thread (the
 # Launcher's plan_hf), kept per query for the session in HF_CACHE; results()
 # only draws what is there.
@@ -2517,14 +2521,14 @@ def hf_query(text):
 def start_download(repo, variant):
     """llm_models.py get, detached (in_scope): a launcher restart leaves it be."""
     if llm_models.downloading(repo):
-        spawn([NOTIFY, "-a", "LM Studio", "-i", "dialog-information", "Already downloading",
+        spawn([NOTIFY, "-a", llm_models.engine_label(), "-i", "dialog-information", "Already downloading",
                f"{repo} is being downloaded already"])
         return
     spawn(in_scope(["python3", os.path.join(HYPR, "llm_models.py"), "get", repo] + ([variant] if variant else [])))
 
 
 def select_download(repo):
-    spawn(in_scope(["kitty", "--class", "lms-get", "python3", os.path.join(HYPR, "llm_models.py"),
+    spawn(in_scope(["kitty", "--class", "llm-get", "python3", os.path.join(HYPR, "llm_models.py"),
                     "select", repo]))
 
 
@@ -2545,7 +2549,7 @@ def hf_item(row, installed, free):
     if variant:
         bits.append(f"{variant} {('' if row['size'] else '~') + gb(size)}" if size else variant)
     else:
-        bits.append("lms picks the file")
+        bits.append("the download picks the file")
     if size:
         bits.append(fit(size))
     if row["params"]:
@@ -2560,7 +2564,7 @@ def hf_item(row, installed, free):
     except ValueError:
         pass
     if row["pick"]:
-        bits.append("LM Studio's own")
+        bits.append(f"{llm_models.engine_label()}'s own")
     low_disk = bool(size) and free < size + DISK_SPARE
     if low_disk:
         bits.append(f"only {gb(free)} free on disk")
@@ -2585,7 +2589,7 @@ def get_items(query):
     Face" for the hero right after it."""
     if len(query) < 2:
         return [Item("Find models to download", "type a name after ?get: ?get qwen coder   --   GGUF "
-                     "repos on Hugging Face, downloaded with LM Studio (lms get)", "folder-download")]
+                     "repos on Hugging Face, downloaded for llama.cpp", "folder-download")]
     entry = HF_CACHE.get(query)
     if entry is None:
         return [Item(f"Searching Hugging Face for “{query}”…", "GGUF models, most downloaded first",
@@ -2972,9 +2976,9 @@ class QuickAnswer:
         self.proc = None
         self.holder = {}            # the native stream's socket and cancel flag
         if self.choice is None:
-            self.done, self.error = True, "no model: LM Studio has none (?get to download one)"
+            self.done, self.error = True, f"no model: {llm_models.engine_label()} has none (?get to download one)"
         elif self.choice.local:
-            self.status = f"waking LM Studio for {self.choice.name}…"
+            self.status = f"waking {llm_models.engine_label()} for {self.choice.name}…"
             threading.Thread(target=self.prepare, daemon=True).start()
         else:
             self.start()

@@ -53,7 +53,7 @@ THE ENGINE, picked at every load (plan_engine(), pure, tested):
                                               why (device=cuda refuses instead)
     otherwise                               the card, `model`, int8_float16
 
-The user's LM Studio model is never unloaded for this: the check is the
+The user's local model is never unloaded for this: the check is the
 card's free memory (gpu.py's primary(), in-process: nothing forked), and
 large-v3-turbo needs ~1.5 GB of it. faster-whisper's card engine is CUDA,
 so only a card CUDA can drive counts (gpu_free_mb); any other card, or none,

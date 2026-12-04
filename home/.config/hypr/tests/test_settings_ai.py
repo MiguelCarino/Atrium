@@ -221,7 +221,7 @@ class Conf(unittest.TestCase):
 
 
 class Gamemode(unittest.TestCase):
-    """The hook with lms stubbed: what it would run, and the list it keeps."""
+    """The hook with the engine stubbed: what it would unload, and the list it keeps."""
 
     LOADED = [{"modelKey": "glm-4.7-flash-x", "identifier": "glm-4.7-flash-x", "contextLength": 32768,
                "parallel": 4, "ttlMs": 1800000}]
@@ -233,8 +233,9 @@ class Gamemode(unittest.TestCase):
         patches = [mock.patch.object(gpu, "CONF", os.path.join(self.dir.name, "llm-gpu.conf")),
                    mock.patch.object(gpu, "UNLOADED", os.path.join(self.dir.name, "unloaded.json")),
                    mock.patch.object(gpu, "LOCK", os.path.join(self.dir.name, "lock")),
-                   mock.patch.object(gpu, "_lms", lambda *a, **k: self.calls.append(a)),
-                   mock.patch.object(gpu, "lms_ps", lambda: list(self.LOADED)),
+                   mock.patch.object(gpu.llm_models, "unload",
+                                     lambda ident: (self.calls.append(ident), (True, ""))[1]),
+                   mock.patch.object(gpu, "loaded", lambda: list(self.LOADED)),
                    mock.patch.object(gpu.llm_models, "resolve",
                                      lambda w, *a, **k: llm_models.Model("glm", "GLM", "local", w)),
                    mock.patch.object(gpu.llm_models, "ensure_local",
@@ -246,14 +247,14 @@ class Gamemode(unittest.TestCase):
 
     def test_not_running_is_a_no_op(self):
         with mock.patch.object(gpu, "running", lambda: False):
-            self.assertEqual(gpu.gamemode("on"), "LM Studio is not running")
+            self.assertEqual(gpu.gamemode("on"), "llama.cpp is not running")
         self.assertEqual(self.calls, [])
         self.assertIsNone(gpu.read_unloaded())
 
     def test_on_unloads_and_remembers_off_keeps_the_list(self):
         with mock.patch.object(gpu, "running", lambda: True):
             gpu.gamemode("on")
-        self.assertEqual(self.calls, [("unload", "--all")])
+        self.assertEqual(self.calls, ["glm-4.7-flash-x"])
         left = gpu.read_unloaded()
         self.assertEqual([m["modelKey"] for m in left["models"]], ["glm-4.7-flash-x"])
         self.assertIsNone(left["game_over"])
@@ -276,7 +277,7 @@ class Gamemode(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_nothing_loaded(self):
-        with mock.patch.object(gpu, "running", lambda: True), mock.patch.object(gpu, "lms_ps", lambda: []):
+        with mock.patch.object(gpu, "running", lambda: True), mock.patch.object(gpu, "loaded", lambda: []):
             self.assertEqual(gpu.gamemode("on"), "nothing loaded")
         self.assertEqual(self.calls, [])
         self.assertEqual(gpu.gamemode("off"), "nothing was unloaded")
@@ -372,18 +373,32 @@ class MakeRoom(unittest.TestCase):
               {"modelKey": "other-big", "status": "idle", "sizeBytes": 30e9},
               {"modelKey": "embed", "type": "embedding", "status": "idle", "sizeBytes": 1e8}]
 
-    def unloads(self, verdict):
+    def unloads(self, verdict, engine="lmstudio", loaded=None, busy=()):
         calls = []
         calc = mock.Mock(fit_now=lambda m: verdict and {"verdict": verdict})
+
+        def http(method, path, body=None, timeout=10, base=None):      # llama.cpp's GET /slots
+            return 200, [{"id": 0, "is_processing": any(b in path for b in busy)}]
         with mock.patch.object(llm_models, "_gpu_module", lambda: calc), \
+                mock.patch.object(llm_models, "engine", lambda data=None: engine), \
+                mock.patch.object(llm_models, "_http", http), \
                 mock.patch.object(llm_models, "_read_cache",
                                   lambda: {"models": [{"modelKey": "glm-big", "sizeBytes": 21e9}]}), \
-                mock.patch.object(llm_models, "_lms", lambda *a, **k: calls.append(a)):
-            llm_models._make_room(self.GLM, self.LOADED, lambda text: None)
+                mock.patch.object(llm_models, "unload", lambda ident: (calls.append(ident), (True, ""))[1]):
+            llm_models._make_room(self.GLM, self.LOADED if loaded is None else loaded, lambda text: None)
         return calls
 
     def test_only_idle_smaller_llms(self):
-        self.assertEqual(self.unloads("won't fit"), [("unload", "gemma-small")])
+        self.assertEqual(self.unloads("won't fit"), ["gemma-small"])
+
+    def test_llamacpp_asks_the_slots(self):
+        """llama.cpp does not say a model is busy in its list: its slots are
+        asked, and one answering now is left alone."""
+        loaded = [{"modelKey": "gemma-small", "identifier": "gemma-small", "status": "loaded", "sizeBytes": 6e9},
+                  {"modelKey": "qwen-small", "identifier": "qwen-small", "status": "loaded", "sizeBytes": 4e9},
+                  {"modelKey": "coming", "identifier": "coming", "status": "loading", "sizeBytes": 1e9},
+                  {"modelKey": "other-big", "identifier": "other-big", "status": "loaded", "sizeBytes": 30e9}]
+        self.assertEqual(self.unloads("won't fit", "llamacpp", loaded, busy=("qwen-small",)), ["gemma-small"])
 
     def test_nothing_when_it_fits(self):
         self.assertEqual(self.unloads("tight"), [])

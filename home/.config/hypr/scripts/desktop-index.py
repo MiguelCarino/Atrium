@@ -49,13 +49,16 @@ ask_index off, build / update do nothing and search answers "turned off".
 How: each file's text is cut into ~800-character pieces that overlap by 150,
 and each piece gets
   * an embedding (a list of numbers for its meaning) from a small local
-    model through LM Studio's /v1/embeddings -- nomic-embed-text-v1.5
-    (~80 MB) when installed, any embedding model otherwise; kept as the
-    first 256 numbers (nomic is trained so that a shortened one still
-    works), float32 blobs. LM Studio's server is started if it has to be,
-    the model loaded with a short TTL so it unloads itself; no chat model
-    is ever loaded or unloaded here. No embedding model: `lms get
-    https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF -y`
+    model through the engine's /v1/embeddings (llama.cpp's llama-server;
+    or LM Studio where that is the engine: llm_models.py) --
+    nomic-embed-text-v1.5 (~80 MB) when installed, any embedding model
+    otherwise; kept as the first 256 numbers (nomic is trained so that a
+    shortened one still works), float32 blobs. The engine's server is
+    started if it has to be, the model loaded so it is put away again when
+    idle; no chat model is ever loaded or unloaded here. llama.cpp serves
+    an embedding model with --embeddings (its section in presets.ini,
+    which llm_models.py writes). No embedding model: `python3
+    ~/.config/hypr/scripts/llm_models.py get nomic-ai/nomic-embed-text-v1.5-GGUF Q8_0`
   * its words, for a plain BM25 keyword index (pure Python), so search
     still works with no model, or before the embeddings are done.
 search() mixes the two (reciprocal rank fusion) when both are there.
@@ -99,7 +102,6 @@ CACHE_HOME = os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache")
 DIR = os.path.join(CACHE_HOME, "desktop-index")
 DB = os.path.join(DIR, "index.sqlite3")
 LOCK = os.path.join(DIR, "lock")
-LMS = os.path.join(HOME, ".lmstudio", "bin", "lms")
 
 PLAIN_ROOTS = ["Documents", "Downloads", "Desktop"]
 # Your projects folder (desktop.conf), relative to home -- the tests and
@@ -127,7 +129,7 @@ OVERLAP = 150
 MAX_CHUNKS_PER_FILE = 150   # ~120 KB of text; past that, a file is mostly data
 EMBED_BATCH = 32            # pieces per /v1/embeddings call
 DIM = 256                   # numbers kept per embedding
-EMBED_TTL = 600             # s idle before LM Studio unloads the embedding model
+EMBED_TTL = 600             # s idle before LM Studio unloads the embedding model (llama.cpp: its own sleep)
 PREFERRED_EMBED = "nomic-embed-text"
 PDF_PAGES = 60
 K1, B = 1.2, 0.75           # BM25
@@ -365,26 +367,26 @@ def changes(con, current):
     return sorted(todo), sorted(gone)
 
 
-# -- LM Studio's embeddings ---------------------------------------------------------
-def port():
+# -- the engine's embeddings ----------------------------------------------------------
+def _lm():
+    import llm_models
+    return llm_models
+
+
+def base():
+    """The engine's server, without /v1 (llm_models.local_base())."""
     try:
-        with open(os.path.join(HOME, ".lmstudio", ".internal", "http-server-config.json")) as h:
-            return int(json.load(h).get("port") or 1234)
-    except (OSError, ValueError, TypeError):
-        return 1234
-
-
-def _get(url, timeout=5):
-    with urllib.request.urlopen(url, timeout=timeout) as resp:
-        return json.loads(resp.read())
+        return _lm().local_base()
+    except Exception:       # noqa: BLE001 -- no llm_models: llama.cpp's own default
+        return "http://127.0.0.1:8080"
 
 
 def server_models():
-    """LM Studio's own model list (id, type, state), [] when it is not up.
-    Read over HTTP: no node CLI start for this."""
+    """The engine's own model list (id, type, state: llm_models.server_rows),
+    None when it is not up. Asked over HTTP: nothing is started for this."""
     try:
-        return _get(f"http://localhost:{port()}/api/v0/models").get("data") or []
-    except (urllib.error.URLError, OSError, ValueError):
+        return _lm().server_rows(start=False)
+    except Exception:       # noqa: BLE001
         return None
 
 
@@ -395,30 +397,28 @@ def pick_embedding(models):
 
 
 def start_daemon(log=lambda text: None):
-    """LM Studio's daemon started inside its limits (lmstudio.service, via
-    llm-limits.py's ensure_daemon, as llm_models.ensure_local does) before
-    `lms server start` -- which would otherwise start it outside them, where
-    the idle reaper (llm-limits.py reap) cannot stop it again."""
+    """The engine's server started, inside its limits (llm_models.start_server:
+    its unit, through llm-limits.py's ensure_daemon) -- `lms server start`
+    alone would start LM Studio outside them, where the idle reaper
+    (llm-limits.py reap) cannot stop it again. True when it is up."""
     try:
-        import llm_models
-        note = llm_models._limits_module().ensure_daemon()
-    except Exception as exc:       # noqa: BLE001 -- no limits script: lms starts it the old way
-        note = str(exc)
-    if note:
-        log(note)
+        ok, why = _lm().start_server(log)
+    except Exception as exc:       # noqa: BLE001
+        ok, why = False, str(exc)
+    if why:
+        log(why)
+    return ok
 
 
 def embedding_model(start=False, log=lambda text: None):
     """The embedding model's id, loaded and ready, or None. With start=True
-    LM Studio's server is started if it is not up. Never touches a chat
-    model: only `lms load <embedding model>` with a short TTL."""
+    the engine's server is started if it is not up. Never touches a chat
+    model: only the embedding model is loaded (llama.cpp: POST /models/load;
+    LM Studio: `lms load <it>` with a short TTL)."""
     models = server_models()
-    if models is None and start and os.access(LMS, os.X_OK):
-        log("starting LM Studio's server")
-        start_daemon(log)
-        try:
-            subprocess.run([LMS, "server", "start"], capture_output=True, timeout=90)
-        except (OSError, subprocess.SubprocessError):
+    if models is None and start:
+        log(f"starting {_lm().engine_label()}'s server")
+        if not start_daemon(log):
             return None
         models = server_models()
     m = pick_embedding(models)
@@ -426,10 +426,18 @@ def embedding_model(start=False, log=lambda text: None):
         return None
     if m.get("state") != "loaded":
         log(f"loading {m['id']}")
-        try:
-            subprocess.run([LMS, "load", m["id"], "-y", "--ttl", str(EMBED_TTL)], capture_output=True, timeout=120)
-        except (OSError, subprocess.SubprocessError):
-            return None
+        lm = _lm()
+        if lm.engine() == "llamacpp":
+            ok, why = lm.llama_load(m["id"])
+            if not ok:
+                log(why)
+                return None
+        else:
+            try:
+                subprocess.run([lm.LMS, "load", m["id"], "-y", "--ttl", str(EMBED_TTL)], capture_output=True,
+                               timeout=120)
+            except (OSError, subprocess.SubprocessError):
+                return None
         if (pick_embedding(server_models()) or {}).get("state") != "loaded":
             return None
     return m["id"]
@@ -438,7 +446,7 @@ def embedding_model(start=False, log=lambda text: None):
 def embed(model, texts, timeout=120):
     """[array('f')] of DIM numbers each, unit length."""
     body = json.dumps({"model": model, "input": texts}).encode()
-    req = urllib.request.Request(f"http://localhost:{port()}/v1/embeddings", data=body,
+    req = urllib.request.Request(f"{base()}/v1/embeddings", data=body,
                                  headers={"content-type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read())["data"]
@@ -582,7 +590,7 @@ def embed_pending(con, stop, log, model=None):
             return 0, None
     model = model or embedding_model(start=True, log=log)
     if model is None:
-        log("no embedding model in LM Studio: keyword search only for now")
+        log(f"no embedding model in {_lm().engine_label()}: keyword search only for now")
         return 0, None
     if meta(con, "model") not in (None, model):
         log(f"embedding model changed to {model}: embedding everything again")
@@ -603,7 +611,7 @@ def embed_pending(con, stop, log, model=None):
         try:
             vecs = embed(model, [doc_text(p, t) for _, p, t in rows])
         except (urllib.error.URLError, OSError, ValueError, KeyError) as exc:
-            return count, f"LM Studio failed: {exc}"
+            return count, f"{_lm().engine_label()} failed: {exc}"
         con.executemany("update chunks set vec=? where id=?", [(v.tobytes(), r[0]) for v, r in zip(vecs, rows)])
         count += len(rows)
         meta(con, "progress", f"embedding {count} / {pending}")
@@ -612,8 +620,8 @@ def embed_pending(con, stop, log, model=None):
 
 def embed_memories(log=lambda text: None):
     """The desktop memory's embeddings, in the same hourly run (moved here
-    from desktop-memory.py collect, which ran every 5 minutes and kept LM
-    Studio awake). desktop-memory.py decides when LM Studio may be started
+    from desktop-memory.py collect, which ran every 5 minutes and kept the
+    engine awake). desktop-memory.py decides when the engine may be started
     for them (embed_hourly). The line to print."""
     try:
         spec = importlib.util.spec_from_file_location(
