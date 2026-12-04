@@ -4,6 +4,8 @@
 # The limits themselves are in lmstudio.service.d/limits.conf, which
 # `llm-limits.py apply` writes from ~/.local/state/hypr/llm.json.
 #
+# LM Studio is an extra (llama.cpp, llama-server.service, is the desktop's
+# engine); this unit is used where llm.json says "engine": "lmstudio".
 # Not started at login on purpose (no [Install]): llm_models.ensure_local --
 # the launcher's ?model asks, llm-chat, `llm-gpu.py load` -- starts it
 # when a local model is asked for. `run` execs the newest installed llmster,
@@ -16,6 +18,9 @@ Description=LM Studio daemon (llmster), inside the local-model limits
 
 [Service]
 Type=exec
+# This unit is LM Studio's whatever llm.json's "engine" says (llama.cpp's
+# is llama-server.service).
+Environment=LLM_ENGINE=lmstudio
 ExecStart=/usr/bin/python3 %h/.config/hypr/scripts/llm-limits.py run
 ExecStartPost=/usr/bin/python3 %h/.config/hypr/scripts/llm-limits.py wait 60
 ExecStop=-%h/.lmstudio/bin/lms daemon down

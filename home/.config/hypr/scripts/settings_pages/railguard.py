@@ -51,12 +51,12 @@ SWITCHES = [("ram", "", "Watch the memory",
 KIND_ICONS = {"memory": "", "vram": "", "panic": "", "game-vram": "",
               "stuck": "", "agents": "", "vram-asked": "", "vram-shed": ""}
 LISTS = [("never_kill", "", "Never end", "Names railguard must leave alone (\"obs\", \"blender\")."),
-         ("kill_first", "", "End first", "Names that go before anything else (\"ollama\")."),
+         ("kill_first", "", "End first", "Names that go before anything else (\"llama-bench\")."),
          ("managed_units", "", "Ask first",
           "Services whose models are asked to free GPU memory before one is ended (cerberus.service).")]
 PLACEHOLDERS = {"managed_units": "name.service"}
-ENGINE_NAMES = {"cerberus.service": "Cerberus", "lmstudio.service": "LM Studio",   # as railguard.py
-                "cerberus-lmstudio.scope": "LM Studio"}
+ENGINE_NAMES = {"cerberus.service": "Cerberus", "llama-server.service": "llama.cpp",   # as railguard.py
+                "lmstudio.service": "LM Studio", "cerberus-lmstudio.scope": "LM Studio"}
 
 
 # -- words (pure) ---------------------------------------------------------------------------------

@@ -23,7 +23,7 @@ The right-click items, only where they make sense for what is selected:
                          the still is set too but not seen; the notification
                          names those monitors (under_video())
   Ask the Local Model    one picture or one text file: screen-ask.py's card
-                         (a LOCAL model in LM Studio, nothing leaves the
+                         (a LOCAL model in llama.cpp, nothing leaves the
                          machine) with the picture, or the first TEXT_BYTES
                          of the text; files folder_access.refused() calls
                          secret (keys, password stores, tokens) or system are

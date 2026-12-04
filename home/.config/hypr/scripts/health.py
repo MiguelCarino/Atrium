@@ -36,7 +36,7 @@ WHAT IT READS (nothing else; read only):
     crashes     coredumpctl list (yours), with each crash's stack from the
                 journal's systemd-coredump entry
     doctor      doctor.py's checks (units, Hyprland config errors, the colour
-                daemon, the launcher, disks, snapshots, dotfiles, LM Studio)
+                daemon, the launcher, disks, snapshots, dotfiles, the model engine)
     caches      the sizes of a FIXED list of caches (CACHES: pip, uv, npm,
                 yarn, go, thumbnails, the NVIDIA and Mesa shader caches) --
                 du at idle priority
@@ -878,7 +878,7 @@ def analyse(facts, conf, fixes=(), now=None):
                                "This disk is getting full. Settings > Storage shows the biggest folders and "
                                "can empty the trash; any big caches below can go to the trash too.",
                                key=f"disk|{c['text'].split(':')[0]}"))
-        elif name not in ("lm studio",):
+        elif name not in ("models", "lm studio"):      # info only (the old name: an old report)
             out.append(finding("doctor", c["level"], f"{name}: {c['text']}", c["text"], key=f"doctor|{name}"))
 
     # crashes

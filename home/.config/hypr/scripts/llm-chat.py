@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LLM chat: a chat window for language models -- local ones in LM Studio,
+"""LLM chat: a chat window for language models -- local ones in llama.cpp,
 any OpenAI-compatible server, and (optionally) Claude through Claude Code --
 with the desktop theme's mascot acting out what it is doing while it works
 (LLM ♡ 萌え in moe, its first theme).
@@ -26,8 +26,8 @@ bottom a box to type the next message in and a status line.
                                           window's, chat-…, or a Claude Code
                                           one when claude is installed); a
                                           PROMPT given too is its next message
-    llm-chat.py --model NAME              that model: a local LM Studio
-                                          model's alias or key, server:ID (the
+    llm-chat.py --model NAME              that model: a local model's alias
+                                          or key, server:ID (the
                                           OpenAI-compatible server's), or --
                                           with Claude Code installed -- a
                                           Claude alias (fable, opus, sonnet,
@@ -42,7 +42,7 @@ bottom a box to type the next message in and a status line.
 
 TWO BACKENDS, one window. Which one a message goes to follows the model:
 
-    native   every local (LM Studio) and server model: this window's own
+    native   every local (llama.cpp) and server model: this window's own
              engine, llm_chat_engine.py -- the OpenAI chat-completions API,
              streamed, with its own tools (read_file, list_dir, search,
              run_command, write_file, edit_file) and its own saved sessions
@@ -75,8 +75,8 @@ Keys:
                           question a no; Claude: SIGINT to claude's process
                           group, SIGTERM 2 s later, SIGKILL 2 s after that);
                           idle: close the window. Stop is not unload: a
-                          local model stays loaded in LM Studio (holding the
-                          card's memory until its idle TTL) -- Ctrl+M's
+                          local model stays loaded in the engine (holding the
+                          card's memory until it goes idle) -- Ctrl+M's
                           "Unload …" gives it back
     Alt+A / Alt+S / Alt+D the oldest open permission card: allow once /
                           allow for this session / deny (Tab reaches its
@@ -255,20 +255,21 @@ in the Permissions menu and Settings > AI & models, saved as llm-chat.json
 The model: --model, else $LLM_CHAT_MODEL, else the "default" of
 ~/.local/state/hypr/llm.json (llm_models.py) -- when that names a Claude
 model and Claude Code is not installed, the first local model, and a note
-says so. The header's model button lists them -- LM Studio's (from `lms ls`,
-cached), the server's (its /models, asked in a thread when the menu opens,
+says so. The header's model button lists them -- the engine's (llama.cpp's
+models folder, or `lms ls` where LM Studio is the engine; cached), the
+server's (its /models, asked in a thread when the menu opens,
 when a server is set), and Claude's when claude is installed -- the current
 one ticked; a pick is for the NEXT message. "Make default" writes the pick
 to llm.json (the launcher's "?" uses it too). Before a local model's first
-message LM Studio's server is started and the model loaded with llm.json's
-context (llm_models.ensure_local, in a thread: the mascot's bubble says
+message the engine's server (llama.cpp's llama-server) is started and the
+model loaded (llm_models.ensure_local, in a thread: the mascot's bubble says
 "loading …", a message typed meanwhile is queued, Esc gives up). Whether a
-local model is loaded right now, and how long until LM Studio unloads it
-idle (its TTL), is in the status line and as ● / ○ on the model button:
-looked up (local_loaded: `lms ps`, only when LM Studio is running -- /proc
-says, it is never woken to ask) in a thread when the model menu opens, a
-local model is picked, and after a local reply, and counted down from that
-look in between (never `lms` per keystroke or per frame). The menu then
+local model is loaded right now (and, with LM Studio, how long until it
+unloads it idle: its TTL) is in the status line and as ● / ○ on the model
+button: looked up (local_loaded: only when the engine is running -- it is
+never woken to ask) in a thread when the model menu opens, a local model is
+picked, and after a local reply, and counted down from that look in
+between (never per keystroke or per frame). The menu then
 lists "Unload <model>" for each loaded one and "Unload all local models":
 `llm-gpu.py unload KEY|--all` in a thread, the card's memory (gpu.py)
 and RAM (MemAvailable) read before and after, what it freed said in the
@@ -558,6 +559,11 @@ def make_mascot(cols, rows, theme="moe"):
         except Exception as exc:
             print(f"llm-chat: Mascot({cols}, {rows}, {theme}) failed: {exc}", file=sys.stderr)
     return _StandIn(cols, rows)
+
+
+def engine_name():
+    """What runs the local models: "llama.cpp" (or "LM Studio")."""
+    return llm_models.engine_label() if llm_models is not None else "llama.cpp"
 
 
 def find_claude():
@@ -1002,9 +1008,9 @@ def freed_text(before, after):
 
 
 def local_loaded():
-    """{modelKey: {"ident": lms's identifier, "ttl": seconds before LM Studio
-    unloads it idle or None}} for the models loaded now ({} when LM Studio is
-    down: then lms is never woken to ask). Blocking (lms ps): a thread."""
+    """{modelKey: {"ident": the engine's identifier, "ttl": seconds before
+    LM Studio unloads it idle or None}} for the models loaded now ({} when
+    the engine is down: it is never woken to ask). Blocking: a thread."""
     if llm_models is None:
         return {}
     gpu_mod = llm_models._gpu_module()
@@ -1013,7 +1019,7 @@ def local_loaded():
     now_ms = time.time() * 1000
     return {r["modelKey"]: {"ident": r.get("identifier") or r["modelKey"],
                             "ttl": gpu_mod.ttl_left(r, now_ms)}
-            for r in gpu_mod.lms_ps()}
+            for r in gpu_mod.loaded()}
 
 
 def ttl_text(secs):
@@ -2935,7 +2941,7 @@ class Front(Gtk.Window):
                 self.set_state("error")
                 return
             if choice is None:
-                self.error("no model to ask: LM Studio has no model (Ctrl+M: Find and download models…)"
+                self.error(f"no model to ask: {engine_name()} has no model (Ctrl+M: Find and download models…)"
                            + ("" if find_claude() else ", and Claude Code is not installed"))
                 self.set_state("error")
                 return
@@ -3409,7 +3415,7 @@ class Front(Gtk.Window):
             self.bubble.set_text(self.ui["stopping"])
             return
         if self.preparing is not None and self.proc is None:
-            # lms load goes on to the end in its thread (it cannot be asked
+            # the load goes on to the end in its thread (it cannot be asked
             # to stop halfway); its answer is dropped.
             self.preparing = None
             self.bubble_override = None
@@ -3700,7 +3706,7 @@ class Front(Gtk.Window):
         elif data["error"]:
             self.mood_event("result_error", duration=data["seconds"])
             where = (self.run_choice.label if self.run_choice and self.run_choice.kind == "server"
-                     else "LM Studio")
+                     else engine_name())
             self.error(f"{where}: {data['error']}")
             self.note("✗ " + " · ".join(bits))
             self.set_state("error")
@@ -4100,7 +4106,7 @@ class Front(Gtk.Window):
     # ---- local models: loaded, unloading ----------------------------------------
 
     def refresh_loaded(self):
-        """Which local models are loaded (lms ps, only when LM Studio is up),
+        """Which local models are loaded (asked only when the engine is up),
         in a thread: when the model menu opens, after a local run, after an
         unload. Never per keystroke: the status reads the cached answer."""
         if self.loaded_busy or llm_models is None or self.closing:
@@ -4111,7 +4117,7 @@ class Front(Gtk.Window):
             try:
                 found = local_loaded()
             except Exception as exc:        # noqa: BLE001
-                print(f"llm-chat: lms ps: {exc}", file=sys.stderr)
+                print(f"llm-chat: the loaded models: {exc}", file=sys.stderr)
                 found = None
             GLib.idle_add(self._loaded_now, found)
 
@@ -4152,7 +4158,7 @@ class Front(Gtk.Window):
         return key
 
     def request_unload(self, key):
-        """The model menu's Unload (key: lms's model key, or "--all"). Not
+        """The model menu's Unload (key: the model's key, or "--all"). Not
         while a run is going: a note says so, with Stop and unload."""
         self.model_pop.popdown()
         name = "every local model" if key == "--all" else self.loaded_name(key)
@@ -4225,7 +4231,7 @@ class Front(Gtk.Window):
     # ---- models ---------------------------------------------------------------
 
     def prepare_local(self, prompt, choice, images=()):
-        """LM Studio up and the model loaded (llm_models.ensure_local, in a
+        """The engine up and the model loaded (llm_models.ensure_local, in a
         thread), then the run. Messages sent meanwhile queue as during a
         run; Esc gives up (stop)."""
         self.prep_gen += 1
@@ -4233,7 +4239,7 @@ class Front(Gtk.Window):
         self.stop_btn.show()
         self.send_btn.set_label(self.ui["wait"])
         self.set_state("thinking")
-        self.prep_status(gen, f"waking LM Studio for {choice.name}…")
+        self.prep_status(gen, f"waking {engine_name()} for {choice.name}…")
 
         def work():
             ok, why = llm_models.ensure_local(
@@ -4300,7 +4306,7 @@ class Front(Gtk.Window):
 
     def update_placeholder(self):
         """"Ask gemma-4-e4b…": the input's hint names the model the next
-        message goes to -- a local one by its short name (an LM Studio label
+        message goes to -- a local one by its short name (a model's label
         can run to forty characters), a server's by its id, a Claude alias
         by its label, Claude Code's own default as plain "Claude"."""
         model = getattr(self, "choice", None)
@@ -4361,12 +4367,12 @@ class Front(Gtk.Window):
             box.pack_start(label, False, False, 0)
 
         locals_ = [m for m in models if m.local]
-        heading("Local · LM Studio")
+        heading("Local · " + engine_name())
         if locals_:
             for m in locals_:
                 entry(m)
         else:
-            detail("none found (lms ls)")
+            detail("none found (Find and download models…)")
         ep = engine.endpoint("server") if engine is not None else None
         if ep is not None:
             heading(f"Server · {ep['label']}")
@@ -4419,7 +4425,7 @@ class Front(Gtk.Window):
         manage.connect("clicked", lambda *_: self.open_manager("installed"))
         box.pack_start(manage, False, False, 0)
         find = Gtk.ModelButton(text="Download models…")
-        find.set_tooltip_text("GGUF models on Hugging Face, downloaded with LM Studio (lms get)")
+        find.set_tooltip_text(f"GGUF models on Hugging Face, downloaded for {engine_name()}")
         find.connect("clicked", lambda *_: self.find_models())
         box.pack_start(find, False, False, 0)
         box.show_all()
@@ -4440,7 +4446,7 @@ class Front(Gtk.Window):
         self.mood_event("model", name=model.name)
         if model.local:
             self.refresh_loaded()
-        where = {"local": " (local, LM Studio)", "server": " (the OpenAI-compatible server)"}.get(model.kind, "")
+        where = {"local": f" (local, {engine_name()})", "server": " (the OpenAI-compatible server)"}.get(model.kind, "")
         if not self.has_conversation():
             self.note(f"model: {model.name}{where}")
         elif backend(model) == self.session_kind:
@@ -4520,7 +4526,7 @@ class Front(Gtk.Window):
             self.fill_model_menu(refresh=False)
 
     def refresh_models(self, say=False):
-        """lms ls again, in a thread (it may take seconds)."""
+        """The models listed again, in a thread (it may take seconds)."""
         def work():
             ok = llm_models.refresh()
             GLib.idle_add(self.models_refreshed, ok, say)
@@ -4532,8 +4538,8 @@ class Front(Gtk.Window):
             return False
         if say:
             n = len(llm_models.local_models())
-            self.note(f"{n} local model{'s' if n != 1 else ''} in LM Studio" if ok
-                      else "lms ls failed: is LM Studio installed?")
+            self.note(f"{n} local model{'s' if n != 1 else ''} in {engine_name()}" if ok
+                      else f"the model list failed: is {engine_name()} installed?")
         if self.model_pop.get_visible():
             self.fill_model_menu(refresh=False)
         return False
@@ -5242,7 +5248,7 @@ def pick_start_model(name):
             return model, None
         claude = ("fable, opus, sonnet, haiku, default, a full claude-… id, " if find_claude()
                   else "")
-        error = (f"--model {name}: not a model I know -- {claude}server:<id>, or one of LM Studio's: "
+        error = (f"--model {name}: not a model I know -- {claude}server:<id>, or a local one: "
                  + (", ".join(m.name for m in llm_models.local_models()) or "none found"))
     if MODEL:
         model = llm_models.resolve(MODEL, prefix=False)
@@ -5331,7 +5337,7 @@ def main():
                         help="the working directory for the model's tools (default: $HOME)")
     parser.add_argument("--resume", metavar="SESSION_ID", help="continue this conversation")
     parser.add_argument("--model", metavar="NAME",
-                        help="a local LM Studio model, server:ID, or a Claude model when Claude Code is "
+                        help="a local model, server:ID, or a Claude model when Claude Code is "
                              "installed (default: llm.json's, or $LLM_CHAT_MODEL)")
     parser.add_argument("--image", metavar="FILE", action="append",
                         help="attach this picture to the first message (may be given again)")

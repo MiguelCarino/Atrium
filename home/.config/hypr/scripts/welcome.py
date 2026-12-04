@@ -42,10 +42,11 @@ plain window), keyboard on demand, Esc closes it:
                  check -- never the camera, the screen or the microphone ones,
                  which stay off until turned on in Settings > Smart desktop);
                  the same commands that page's switches run (_smart.py).
-                 Under it: whether LM Studio is installed and running, and
+                 Under it: whether the local-model engine (llama.cpp) is
+                 installed and running, and
                  what fits this machine (model_advice: the graphics card's
                  memory from gpu.py, any vendor -- or the RAM when there is
-                 no card). Without LM Studio the assistant, voice commands,
+                 no card). Without it the assistant, voice commands,
                  asking about the screen and the summaries do not answer;
                  everything else works.
     KEYS         SUPER+F1 lists every shortcut ("Show them" opens it),
@@ -154,16 +155,17 @@ def smart_summary(states):
     return n_on * 2 >= len(SMART_SET) and n_on > 0, f"{n_on} of {len(SMART_SET)} on"
 
 
-def lmstudio():
-    """{"installed", "running"} without waking LM Studio (llm_models)."""
+def engine():
+    """{"label", "installed", "running"} for the local-model engine
+    (llm_models: llama.cpp, or LM Studio where that is the engine), without
+    waking it."""
     try:
         sys.path.insert(0, HERE)
         import llm_models
-        installed = os.path.exists(llm_models.LMS) or bool(shutil.which("lms"))
-        running = bool(llm_models._daemon_running())
+        return {"label": llm_models.engine_label(), "installed": llm_models.engine_installed(),
+                "running": bool(llm_models.engine_running())}
     except Exception:  # noqa: BLE001
-        installed, running = bool(shutil.which("lms")), False
-    return {"installed": installed, "running": running}
+        return {"label": "llama.cpp", "installed": bool(shutil.which("llama-server")), "running": False}
 
 
 def ram_bytes():
@@ -391,7 +393,7 @@ def build(offscreen=False):
                     states[fid] = _smart.feature_state(_smart.BY_ID[fid], p).get("on")
             except Exception:  # noqa: BLE001
                 states = dict.fromkeys(SMART_SET)
-            return states, lmstudio(), main_card(), ram_bytes()
+            return states, engine(), main_card(), ram_bytes()
 
         def show_smart(self, result):
             states, lms, card, ram = result
@@ -403,12 +405,12 @@ def build(offscreen=False):
             self.smart.set_sensitive(True)
             self.smart_sub.set_text(f"{text}. The camera, microphone and screen ones stay off.")
             if lms["running"]:
-                where = "LM Studio is running."
+                where = f"{lms['label']} is running."
             elif lms["installed"]:
-                where = "LM Studio is installed (it starts when a feature asks)."
+                where = f"{lms['label']} is installed (it starts when a feature asks)."
             else:
-                where = (f"LM Studio is not installed (lmstudio.ai): {NEEDS_MODEL} need it; "
-                         "everything else works without it.")
+                where = (f"{lms['label']} is not installed (sudo dnf install llama-cpp): {NEEDS_MODEL} "
+                         "need it; everything else works without it.")
             self.model_sub.set_text(f"{where} {model_advice(card, ram)}")
             self.fit()
 

@@ -31,7 +31,7 @@ through a fixed catalog of tools. Nothing leaves the machine.
 
 THE TOOL LOOP (run_turn()). The model never gets a shell, a command line or
 a function-calling API it could stretch: every reply is ONE JSON object,
-held to a schema (LM Studio's response_format), {"tool": NAME, "args": {...}}
+held to a schema (the OpenAI API's response_format: llama.cpp's grammar), {"tool": NAME, "args": {...}}
 to use a tool or {"tool": "answer", "answer": "..."} to finish. NAME must be
 in TOOLS and switched on (Settings > Assistant, per tool); the arguments are
 checked here (types, choices, lengths: check_args()) before anything runs;
@@ -100,7 +100,7 @@ back a pending id instead). Done actions that can be taken back cheaply get
 an Undo button (voice-command.py's undo_ops).
 
 WHICH MODEL (pick_model(); Settings > Assistant):
-    auto     the "default" model (Settings > AI & models) when LM Studio has
+    auto     the "default" model (Settings > AI & models) when the engine has
              it loaded already, else the "quick" one -- llm-worker.py's
              ready(): local only, never in gamemode, never one that would
              not fit on the card next to what is loaded (nothing is pushed
@@ -1121,7 +1121,7 @@ def pick_model(conf, status=lambda text: None):
                 big = vc().loaded_default()
                 if big is not None:
                     return big, None
-        except Exception:   # noqa: BLE001 -- LM Studio not there: ready() says why
+        except Exception:   # noqa: BLE001 -- no engine there: ready() says why
             pass
         choice = "quick"
     status(f"getting the {choice} model ready…")

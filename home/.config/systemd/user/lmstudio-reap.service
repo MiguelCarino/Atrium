@@ -6,6 +6,7 @@ Description=Stop LM Studio when it has been idle with no model loaded
 
 [Service]
 Type=oneshot
+Environment=LLM_ENGINE=lmstudio
 ExecStart=/usr/bin/python3 %h/.config/hypr/scripts/llm-limits.py reap --idle-min 15
 Nice=10
 # systemd's own start/finish lines every 5 min are noise (the script logs

@@ -347,7 +347,7 @@ def st_screen_ask(p):
     if not d:
         return no_answer("screen-ask.py")
     if not d.get("model"):
-        return state(None, "setup", "needs setup: " + (d.get("why") or "no local vision model in LM Studio"))
+        return state(None, "setup", "needs setup: " + (d.get("why") or "no local vision model (one with an mmproj file)"))
     return state(None, "demand", f"ready: {d['model'].split('/')[-1]} answers" +
                  (" (loaded)" if d.get("loaded") else ""))
 
@@ -651,7 +651,7 @@ def st_ai(p):
     card = (f"  ·  GPU {gpu['used'] / GIB:.0f}/{gpu['total'] / GIB:.0f} GB"
             if gpu.get("total") else "")
     if not d.get("running"):
-        return state(None, "off", "LM Studio is not running" + card)
+        return state(None, "off", (d.get("engine_label") or "The model engine") + " is not running" + card)
     loaded = [m.get("alias") or m.get("key", "?").split("/")[-1] for m in d.get("loaded") or []]
     return state(None, "running" if loaded else "demand",
                  ("loaded: " + ", ".join(loaded) if loaded else "no model loaded") + card)

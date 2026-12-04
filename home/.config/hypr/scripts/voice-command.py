@@ -1067,17 +1067,16 @@ def model_prompt(text, world):
 
 
 def loaded_default():
-    """The "default" local model when LM Studio has it loaded already, else
+    """The "default" local model when the engine has it loaded already, else
     None -- asked only when the quick one would not fit next to it."""
     try:
         lm = _module("llm_models", "llm_models.py")
         model = lm.chosen("default")
         if model is None or not model.local:
             return None
-        loaded = lm._json_out(lm._lms("ps", "--json", timeout=10).stdout) or []
-        if any(isinstance(m, dict) and m.get("modelKey") == model.ident for m in loaded):
+        if any(m.get("modelKey") == model.ident and m.get("status") != "loading" for m in lm.loaded_models()):
             return model
-    except Exception:       # noqa: BLE001 - LM Studio not there: no fallback
+    except Exception:       # noqa: BLE001 - no engine there: no fallback
         pass
     return None
 

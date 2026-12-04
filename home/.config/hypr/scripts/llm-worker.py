@@ -176,11 +176,11 @@ def ready(role="worker"):
 def ask(model, prompt, system=SYSTEM, extra=None):
     """The model's answer to one prompt. `extra`: more request fields
     (automations.py passes a response_format JSON schema)."""
-    port = models().server_port()
+    base = models().local_base()
     body = json.dumps({"model": model.ident, "temperature": 0.2, "stream": False,
                        "messages": [{"role": "system", "content": system},
                                     {"role": "user", "content": prompt}], **(extra or {})}).encode()
-    req = urllib.request.Request(f"http://localhost:{port}/v1/chat/completions", data=body,
+    req = urllib.request.Request(f"{base}/v1/chat/completions", data=body,
                                  headers={"content-type": "application/json"})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
         answer = json.load(resp)

@@ -2,21 +2,27 @@
 """Hugging Face's GGUF models, for the launcher's ?get and the LLM chat
 window's model manager (llm_manager.py): the search, a repo's variants and
 their sizes, how one fits this machine; and the models already on disk,
-with a way to delete one. The download itself is llm_models.get (lms get).
+with a way to delete one. The download itself is llm_models.get (straight
+from Hugging Face into llama.cpp's models folder; `lms get` where LM Studio
+is the engine).
 
     hf_search(query)      the GGUF repos for some words -- or for something
                           pasted from Hugging Face (parse_ref: a page or file
-                          address, user/repo, hf.co/user/repo:Q4_K_M, an lms /
-                          llama-server / ollama line), that repo, or the GGUF
+                          address, user/repo, hf.co/user/repo:Q4_K_M, a
+                          llama-server -hf / lms get / ollama line), that repo, or the GGUF
                           versions of a model that has none -- most downloaded
-                          first, LM Studio's own lmstudio-community
-                          quantizations raised (two requests side by side),
+                          first, the engine's own quantizations raised
+                          (ggml-org's, llama.cpp's own; lmstudio-community's
+                          where LM Studio is the engine: two requests side
+                          by side),
                           then the file sizes of the top HF_SIZED; kept per
                           query for the session in HF_CACHE
     variants(repo)        every quantization the repo has, its size and fit
     fit(size)             "fits GPU" / "partial offload" / "too big"
-    on_disk()             ~/.lmstudio/models, one entry per author/repo
-                          folder, with the lms ls models in it (none: an
+    on_disk()             the model folders: llama.cpp's (one entry per
+                          model folder or file, and the downloads that did
+                          not finish) and LM Studio's (one per author/repo
+                          folder), with the models in each (none: an
                           unfinished download or a lone mmproj)
     remove(folder)        delete one (refused while it downloads or one of
                           its models is loaded)
@@ -46,8 +52,11 @@ import llm_models
 
 HF_API = "https://huggingface.co/api/models"
 HF_LIMIT = 24               # repos asked for
-HF_PICKS = 6                # lmstudio-community repos asked for, alongside
+HF_PICKS = 6                # the engine's own quantizations (PICK_AUTHORS) asked for, alongside
 HF_SIZED = 6                # top repos whose file sizes are asked (one request each)
+# Whose quantizations are raised in a search: llama.cpp's own (ggml-org),
+# or LM Studio's where that is the engine.
+PICK_AUTHORS = {"llamacpp": "ggml-org", "lmstudio": "lmstudio-community"}
 HF_EXPAND = ("downloads", "likes", "lastModified", "tags", "gguf", "siblings")
 HF_CACHE = {}               # query -> {"rows": [...], "error": str} (rows: dicts, ranked)
 TREES = {}                  # repo -> its file tree, asked once a session
@@ -132,14 +141,19 @@ def hf_row(repo, prefer=None):
             "modified": repo.get("lastModified") or "", "params": params, "variant": variant,
             "guess": params * bpw / 8 if params and bpw else 0, "size": 0,
             "moe": (re.search(r"[-_](A\d+(?:\.\d+)?B)(?:[-_]|$)", repo["id"], re.I) or [None, None])[1],
-            "pick": repo["id"].lower().startswith("lmstudio-community/"),
+            "pick": repo["id"].lower().startswith(pick_author() + "/"),
             "gguf": any(f.lower().endswith(".gguf") for f in files)}
 
 
+def pick_author():
+    """The Hugging Face author whose repos a search raises (PICK_AUTHORS)."""
+    return PICK_AUTHORS.get(llm_models.engine(), "ggml-org")
+
+
 def hf_rank(rows):
-    """Most downloaded first, a lmstudio-community repo counted as eight
-    times its downloads (LM Studio's own, tested quantizations of the
-    model), repos without a .gguf file or a known variant last."""
+    """Most downloaded first, a repo of the engine's own quantizations
+    (pick_author: ggml-org for llama.cpp) counted as eight times its
+    downloads, repos without a .gguf file or a known variant last."""
     def weight(row):
         return row["downloads"] * (8 if row["pick"] else 1) * (1 if row["gguf"] else 0.01) \
             * (1 if row["variant"] else 0.2)
@@ -150,7 +164,7 @@ def hf_search(query, on_update=lambda: None):
     """Ask Hugging Face for `query` and fill HF_CACHE[query]; then the file
     sizes of the top HF_SIZED (in parallel), on_update() after each phase.
     Blocking (~0.2 s + ~0.2 s): a thread. Two requests for the search --
-    the most downloaded GGUF repos, and lmstudio-community's -- side by side.
+    the most downloaded GGUF repos, and pick_author()'s -- side by side.
     Something pasted from Hugging Face (parse_ref) is that repo instead.
     The entry: {"rows", "error", "note": a line to show over them or "",
     "ref": the repo id when the rows are a pasted repo itself, else None}."""
@@ -168,7 +182,7 @@ def hf_search(query, on_update=lambda: None):
             errors.append(str(getattr(exc, "reason", exc)))
 
     threads = [threading.Thread(target=ask, args=("all", f"{base}&limit={HF_LIMIT}")),
-               threading.Thread(target=ask, args=("picks", f"{base}&limit={HF_PICKS}&author=lmstudio-community"))]
+               threading.Thread(target=ask, args=("picks", f"{base}&limit={HF_PICKS}&author={pick_author()}"))]
     for t in threads:
         t.start()
     hardware()
@@ -191,8 +205,8 @@ def hf_search(query, on_update=lambda: None):
 
 # -- something pasted from Hugging Face ---------------------------------------------
 # A page's address, a file's, "user/repo", "hf.co/user/repo:Q4_K_M" (Ollama's
-# "Use this model"), `lms get user/repo@q4_k_m`, `llama-server -hf
-# user/repo:Q4_K_M`: hf_search() takes that repo itself instead of searching
+# "Use this model"), `llama-server -hf user/repo:Q4_K_M`, `lms get
+# user/repo@q4_k_m`: hf_search() takes that repo itself instead of searching
 # for the words -- the pasted variant first when it names one.
 _HOST = r"(?:https?://)?(?:www\.)?(?:huggingface\.co|hf\.co)/"
 _NAME = r"[A-Za-z0-9][\w.-]*"
@@ -250,7 +264,7 @@ def _ref_search(query, ref, on_update):
     if ref["kind"] != "model":
         entry = HF_CACHE[query] = {"rows": [], "error": "", "ref": None,
                                    "note": f"{repo} is a Hugging Face {ref['kind']}, not a model: "
-                                           "there is nothing in it for LM Studio to download"}
+                                           "there is no model in it to download"}
         on_update()
         return entry
     expand = "&".join(f"expand[]={e}" for e in HF_EXPAND)
@@ -282,7 +296,7 @@ def _ref_search(query, ref, on_update):
             rows = hf_rank([hf_row(r) for r in found if isinstance(r, dict) and r.get("id")])
         except (OSError, ValueError) as exc:
             error = str(getattr(exc, "reason", exc))
-        note = (f"{row['id']} has no GGUF file, which LM Studio needs -- "
+        note = (f"{row['id']} has no GGUF file, which llama.cpp needs -- "
                 + ("these are GGUF versions of it" if rows else "and nobody has made a GGUF version of it yet"))
         entry = HF_CACHE[query] = {"rows": rows, "error": error, "ref": None, "note": note}
     on_update()
@@ -372,16 +386,20 @@ def variants(repo):
 
 
 def disk_free():
-    """Bytes free where LM Studio keeps its models (inf when unknown)."""
+    """Bytes free where the engine keeps its models (inf when unknown)."""
+    root = llm_models.models_root()
+    while root and not os.path.isdir(root) and os.path.dirname(root) != root:
+        root = os.path.dirname(root)
     try:
-        return shutil.disk_usage(llm_models.LMS_MODELS if os.path.isdir(llm_models.LMS_MODELS)
-                                 else os.path.expanduser("~")).free
+        return shutil.disk_usage(root or os.path.expanduser("~")).free
     except OSError:
         return float("inf")
 
 
 # -- what is on disk: the manager's "On this PC" ---------------------------------
 def _folder_size(path):
+    if os.path.isfile(path):
+        return os.path.getsize(path), [os.path.basename(path)], path.endswith(".part")
     total, files, partial = 0, [], False
     for root, _dirs, names in os.walk(path):
         for name in names:
@@ -395,16 +413,40 @@ def _folder_size(path):
     return total, sorted(files), partial
 
 
-def on_disk(models=None):
-    """[{"folder": "author/repo", "path", "size", "files", "partial",
-    "models": [Model]}] for every model folder under ~/.lmstudio/models,
-    biggest first. A folder's models are lms ls's (cached) whose path is in
-    it, or -- LM Studio's indexed keys ("qwen/qwen3.8-27b") --
-    llm_models.model_for_repo's guess. A folder with none is a download
-    that never finished or left only its vision projector (mmproj): space
-    to give back. Blocking (a walk of the folders): a thread."""
-    models = [m for m in (llm_models.local_models() if models is None else models) if m.local]
+def _llama_entries(models):
+    """on_disk()'s entries for llama.cpp's models folder (a folder or a
+    lone .gguf each: "folder" is its name) and its unfinished downloads
+    ("folder": "downloading/<name>", always partial)."""
     out = []
+    for root, prefix in ((llm_models.LLAMA_MODELS, ""), (llm_models.LLAMA_PARTIAL, "downloading/")):
+        try:
+            entries = sorted(os.scandir(root), key=lambda e: e.name)
+        except OSError:
+            continue
+        for entry in entries:
+            if entry.name.startswith(".") or not (entry.is_dir() or entry.name.lower().endswith(".gguf")):
+                continue
+            size, files, partial = _folder_size(entry.path)
+            if entry.is_dir():
+                mine = [m for m in models if m.path and os.path.dirname(m.path) == entry.path]
+            else:
+                mine = [m for m in models if m.path == entry.path]
+            out.append({"folder": prefix + entry.name, "path": entry.path, "size": size, "files": files,
+                        "partial": partial or bool(prefix), "models": [] if prefix else mine})
+    return out
+
+
+def on_disk(models=None):
+    """[{"folder", "path", "size", "files", "partial", "models": [Model]}]
+    for every model on disk, biggest first: llama.cpp's (_llama_entries),
+    and LM Studio's author/repo folders under ~/.lmstudio/models -- a
+    folder's models are the ones whose path is in it, or (LM Studio's
+    indexed keys, "qwen/qwen3.8-27b") llm_models.model_for_repo's guess. A
+    folder with none is a download that never finished or left only its
+    vision projector (mmproj): space to give back. Blocking (a walk of the
+    folders): a thread."""
+    models = [m for m in (llm_models.local_models() if models is None else models) if m.local]
+    out = _llama_entries(models)
     for entry in llm_models._stamp():
         folder = entry[0]
         if "/" not in folder:
@@ -412,7 +454,7 @@ def on_disk(models=None):
         path = os.path.join(llm_models.LMS_MODELS, folder)
         size, files, partial = _folder_size(path)
         low = folder.lower() + "/"
-        mine = [m for m in models if m.path.lower().startswith(low)]
+        mine = [m for m in models if llm_models._lms_rel(m.path).lower().startswith(low)]
         if not mine:
             guess = llm_models.model_for_repo(folder, models)
             mine = [guess] if guess is not None else []
@@ -422,11 +464,38 @@ def on_disk(models=None):
     return out
 
 
+def _check_llama(folder):
+    """check_removable() for a llama.cpp entry: "name" in its models folder,
+    or "downloading/name" (a download that did not finish)."""
+    partial = folder.startswith("downloading/")
+    name = folder.split("/", 1)[1] if partial else folder
+    if not name or "/" in name or name in (".", ".."):
+        raise ValueError(f"not a model folder: {folder}")
+    root = os.path.realpath(llm_models.LLAMA_PARTIAL if partial else llm_models.LLAMA_MODELS)
+    path = os.path.realpath(os.path.join(root, name))
+    if os.path.dirname(path) != root or not os.path.exists(path):
+        raise ValueError(f"not a model folder: {folder}")
+    going = [d for d in llm_models.downloads() if d.get("state") in ("running", "starting")
+             and d.get("folder") == name]
+    if going or (partial and any(d.get("state") == "running" and not d.get("folder")
+                                 for d in llm_models.downloads())):
+        raise ValueError(f"{folder} is still downloading: cancel it first")
+    return path
+
+
 def check_removable(folder, loaded=()):
-    """The absolute folder to delete for `folder` ("author/repo"), or
-    ValueError saying why not: a name that is not exactly one folder two
-    levels under ~/.lmstudio/models, a download of it still going, or one
-    of its models loaded in LM Studio now (`loaded`: modelKeys)."""
+    """The absolute folder (or file) to delete for `folder`, or ValueError
+    saying why not: a name that is not exactly one of on_disk()'s -- llama.cpp's
+    "name" or "downloading/name", LM Studio's "author/repo" two levels under
+    ~/.lmstudio/models -- a download of it still going, or one of its models
+    loaded now (`loaded`: modelKeys)."""
+    if "/" not in folder or folder.startswith("downloading/"):
+        path = _check_llama(folder)
+        entry = next((e for e in on_disk() if e["folder"] == folder), None)
+        busy = [m.name for m in (entry["models"] if entry else []) if m.ident in set(loaded)]
+        if busy:
+            raise ValueError(f"{', '.join(busy)} is loaded now: unload it first")
+        return path
     parts = folder.split("/")
     if len(parts) != 2 or any(p in ("", ".", "..") for p in parts):
         raise ValueError(f"not a model folder: {folder}")
@@ -444,16 +513,21 @@ def check_removable(folder, loaded=()):
 
 
 def remove(folder, loaded=()):
-    """Delete a model folder for good (check_removable first), its author's
-    folder too when that is left empty, then lms ls again so every list
-    (the chat's picker, ?models) drops it. The bytes freed. Blocking: a thread."""
+    """Delete a model folder (or a lone .gguf) for good (check_removable
+    first) -- LM Studio's author's folder too when that is left empty --
+    then the models listed again so every list (the chat's picker, ?models)
+    drops it. The bytes freed. Blocking: a thread."""
     path = check_removable(folder, loaded)
     size = _folder_size(path)[0]
-    shutil.rmtree(path)
-    try:
-        os.rmdir(os.path.dirname(path))     # only when empty
-    except OSError:
-        pass
+    if os.path.isdir(path):
+        shutil.rmtree(path)
+    else:
+        os.remove(path)
+    if path.startswith(os.path.realpath(llm_models.LMS_MODELS) + os.sep):
+        try:
+            os.rmdir(os.path.dirname(path))     # only when empty
+        except OSError:
+            pass
     llm_models.refresh()
     return size
 
@@ -474,7 +548,7 @@ if __name__ == "__main__":
     elif cmd == "disk":
         for e in on_disk():
             names = ", ".join(m.name for m in e["models"]) or "(no model: " + (
-                "unfinished download)" if e["partial"] else "nothing lms can load)")
+                "unfinished download)" if e["partial"] else "nothing the engine can load)")
             print(f"{e['folder']:70} {gb(e['size']):>9}  {names}")
         print(f"free: {gb(disk_free())}")
     else:

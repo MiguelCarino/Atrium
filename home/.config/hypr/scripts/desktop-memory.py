@@ -10,7 +10,7 @@ yesterday?" -- "¿qué enlace me mandaron el martes?". Everything stays here.
                                        is due, prune what is past its days
                                        (no embeddings: those wait for the
                                        hourly desktop-index.py update, which
-                                       calls embed_hourly(), so LM Studio is
+                                       calls embed_hourly(), so the model engine is
                                        not woken every 5 minutes)
     desktop-memory.py snap [--force]   one screenshot + OCR now (--force: even
                                        when the last one is recent; never when
@@ -163,7 +163,7 @@ THUMB_W = 360               # px, the thumbnail's width
 THUMB_Q = 55
 EMBED_EVERY_S = 1800        # the embeddings at most this often (desktop-index's hourly run)
 EMBED_RUSH = 300            # ... or sooner when this many wait
-EMBED_START_S = 6 * 3600    # LM Studio started for them only when the last pass is this old (or a rush)
+EMBED_START_S = 6 * 3600    # the engine started for them only when the last pass is this old (or a rush)
 EMBED_BATCH = 32
 K_DEFAULT = 12
 RRF = 60
@@ -931,7 +931,7 @@ def doc_text(row):
 
 def embed_pending(con, log=lambda text: None, force=False, now=None):
     """Embeddings for the memories with none, with desktop-index.py's model
-    and calls; never starts LM Studio for it. How many."""
+    and calls; never starts the engine for it. How many."""
     now = now or time.time()
     pending = con.execute("select count(*) from entries where vec is null").fetchone()[0]
     last = float(meta(con, "embedded_at") or 0)
@@ -953,7 +953,7 @@ def embed_pending(con, log=lambda text: None, force=False, now=None):
         try:
             vecs = di.embed(model, [doc_text(r[1:]) for r in rows])
         except (urllib.error.URLError, OSError, ValueError, KeyError) as exc:
-            log(f"LM Studio failed: {exc}")
+            log(f"the model engine failed: {exc}")
             break
         con.executemany("update entries set vec=? where id=?", [(v.tobytes(), r[0]) for v, r in zip(vecs, rows)])
         con.commit()
@@ -964,10 +964,10 @@ def embed_pending(con, log=lambda text: None, force=False, now=None):
 
 def embed_hourly(log=lambda text: None, now=None):
     """desktop-index.py update's (the hourly timer's) pass over the memories:
-    with LM Studio already up, the pending ones are embedded (EMBED_EVERY_S
+    with the engine (llama.cpp) already up, the pending ones are embedded (EMBED_EVERY_S
     apart, sooner for a rush); with it down, it is started only when
     EMBED_START_S has gone by since the last pass, or a rush waits -- so the
-    memories cost LM Studio a start a few times a day at most, not every
+    memories cost the engine a start a few times a day at most, not every
     5 minutes. How many were embedded (0 when the memory is off)."""
     now = now or time.time()
     if not sources_on(privacy_settings.load()):
@@ -979,7 +979,7 @@ def embed_hourly(log=lambda text: None, now=None):
             return 0
         last = float(meta(con, "embedded_at") or 0)
         di = index()
-        if di.server_models() is None:              # LM Studio is down
+        if di.server_models() is None:              # the engine is down
             if now - last < EMBED_START_S and pending < EMBED_RUSH:
                 return 0
             if di.embedding_model(start=True, log=log) is None:

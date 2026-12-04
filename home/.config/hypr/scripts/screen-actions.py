@@ -13,7 +13,7 @@ look) in the middle of the focused screen. Up / Down / Enter or a click;
 Escape closes. The header shows the start of what was found.
 
     Copy text         to the clipboard (wl-copy)
-    Translate         Spanish <-> English, by the local model (LM Studio)
+    Translate         Spanish <-> English, by the local model (llama.cpp)
     Look it up        a web search in the default browser, on the engine
                       Settings picks (DuckDuckGo unless changed)
     Add to calendar   the local model reads a title, day and time out of it;
@@ -26,10 +26,11 @@ Escape closes. The header shows the start of what was found.
     Copy text         offered when tesseract read nothing: screen-ask.py ocr
       (vision model)  has the local vision model read the region instead
 
-The local model: one LM Studio already has loaded, else the chat window's
-default when it is local (llm.json, llm_models.py), else the first local
-one; loaded with a TTL so it unloads itself when idle. All model calls run
-off the GTK thread.
+The local model: one the engine (llama.cpp, or LM Studio where that is the
+engine: llm_models.py) already has loaded, else the chat window's default
+when it is local (llm.json), else the first local one; loaded through
+llm_models.ensure_local, so it is put away again when idle. All model calls
+run off the GTK thread.
 """
 import datetime as dt
 import json
@@ -74,7 +75,6 @@ CAPTURE = _capture_settings()
 
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
 HEADER_CHARS = 60
-MODEL_TTL = 900             # s idle before LM Studio unloads a model loaded here
 OCR_LANGS = "eng+spa"       # when capture-settings.py cannot say
 
 
@@ -120,26 +120,19 @@ def grab_selection():
 
 # -- the local model -----------------------------------------------------------------
 def api(path, payload=None, timeout=120):
-    port = llm_models.server_port()
     data = json.dumps(payload).encode() if payload is not None else None
-    req = urllib.request.Request(f"http://localhost:{port}{path}", data=data,
+    req = urllib.request.Request(llm_models.local_base() + path, data=data,
                                  headers={"content-type": "application/json"})
     return json.loads(urllib.request.urlopen(req, timeout=timeout).read())
 
 
 def pick_model(status):
-    """The LM Studio model key to ask, with the server up and it loaded."""
-    try:
-        models = api("/api/v0/models", timeout=3)["data"]
-    except Exception:
-        status("starting LM Studio…")
-        try:
-            # Inside its limits first (lmstudio.service), as llm_models.ensure_local does.
-            llm_models._limits_module().ensure_daemon(status)
-        except Exception:  # noqa: BLE001 -- a broken limits script: the old way
-            pass
-        llm_models._lms("server", "start", timeout=60)
-        models = api("/api/v0/models", timeout=5)["data"]
+    """The engine's model key to ask, with the server up and it loaded: one
+    loaded already, else the "default" setting's, else the first chat model
+    (llm_models.ensure_local loads it)."""
+    models = llm_models.server_rows(start=True, status=status)
+    if models is None:
+        raise RuntimeError(f"{llm_models.engine_label()}'s server did not start")
     usable = [m for m in models if m.get("type") in ("llm", "vlm")]
     loaded = [m["id"] for m in usable if m.get("state") == "loaded"]
     if loaded:
@@ -148,9 +141,11 @@ def pick_model(status):
     keys = [m["id"] for m in usable]
     key = default.ident if default and default.local and default.ident in keys else (keys[0] if keys else None)
     if not key:
-        raise RuntimeError("LM Studio has no chat model")
-    status(f"loading {key.split('/')[-1]}…")
-    llm_models._lms("load", key, "-y", "--ttl", str(MODEL_TTL), timeout=300)
+        raise RuntimeError(f"{llm_models.engine_label()} has no chat model")
+    model = llm_models.resolve(key, prefix=False) or llm_models.Model(key.split("/")[-1], key, "local", key)
+    ok, why = llm_models.ensure_local(model, status)
+    if not ok:
+        raise RuntimeError(why)
     return key
 
 
@@ -159,7 +154,7 @@ def ask(system, user, status):
     status("thinking…")
     out = api("/v1/chat/completions", {
         # reasoning_effort none: thinking models (GLM, Qwen3) answer at once
-        # instead of spending the whole budget on reasoning (LM Studio).
+        # instead of spending the whole budget on reasoning.
         "model": key, "temperature": 0.2, "max_tokens": 1500, "reasoning_effort": "none",
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
     text = out["choices"][0]["message"].get("content") or ""

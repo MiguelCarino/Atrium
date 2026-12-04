@@ -28,7 +28,9 @@ Each check is ok / warn / fail (info = only shown in the report):
     disk        / and /home have at least 10% free (5% = fail)
     journal     errors (priority err and worse) from the desktop's units in
                 the last hour
-    lm studio   its server answers on :1234 (info only: it starts on demand)
+    models      the local-model engine's server (llama.cpp's llama-server on
+                :8080, or LM Studio where that is the engine: llm_models.py)
+                answers GET /v1/models (info only: it starts on demand)
     dotfiles    your dotfiles repo's sync.sh --check (desktop.conf's dotfiles=,
                 desktop_conf.py): home and the repo agree and nothing is
                 unpushed (warn only). No repo set: no such line at all
@@ -249,13 +251,18 @@ def check_journal(units):
     return check("journal", "warn", f"errors in the last hour: {worst}  (logs panel)")
 
 
-def check_lmstudio():
+def check_models():
     try:
-        with urllib.request.urlopen("http://127.0.0.1:1234/v1/models", timeout=1) as resp:
+        import llm_models   # HERE is on sys.path
+        label, base = llm_models.engine_label(), llm_models.local_base()
+    except Exception:  # noqa: BLE001 -- no llm_models: llama.cpp's own default
+        label, base = "llama.cpp", "http://127.0.0.1:8080"
+    try:
+        with urllib.request.urlopen(f"{base}/v1/models", timeout=1) as resp:
             n = len(json.load(resp).get("data", []))
-        return check("lm studio", "info", f"server up, {n} models")
+        return check("models", "info", f"{label}: server up, {n} models")
     except (OSError, ValueError):
-        return check("lm studio", "info", "server not running (starts when a local model is asked)")
+        return check("models", "info", f"{label}: server not running (starts when a local model is asked)")
 
 
 def check_dotfiles():
@@ -344,7 +351,7 @@ def check_backup():
 
 def run_checks(light=False, health=True):
     """light: the bar's every-minute run -- skips the slow, informational
-    ones (LM Studio, the dotfiles rsync dry run). health: the last nightly
+    ones (the model engine, the dotfiles rsync dry run). health: the last nightly
     checkup's lines (health.py, which runs these checks itself, says False)."""
     units = check_units()
     out = units + [check_hyprland(), check_screen(), check_launcher(), check_clipboard()]
@@ -354,7 +361,7 @@ def run_checks(light=False, health=True):
     if health:
         out += check_health(light)
     if not light:
-        out += [c for c in (check_lmstudio(), check_dotfiles()) if c]
+        out += [c for c in (check_models(), check_dotfiles()) if c]
     out.sort(key=lambda c: -LEVELS[c["level"]])
     return out
 

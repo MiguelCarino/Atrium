@@ -71,7 +71,8 @@ THE DAEMON, once a second (the GPU every 3 s; every 9 s on battery):
                    a managed engine (2).
                 2. a MANAGED engine (its unit -- the cgroup's last part, as
                    history's "unit" -- is on managed_units: cerberus.service,
-                   lmstudio.service, cerberus-lmstudio.scope; a dev engine
+                   lmstudio.service, cerberus-lmstudio.scope, and
+                   llama-server.service where it is added; a dev engine
                    in an agents.slice scope is not managed) is ASKED first: railguard writes the
                    pressure file (PRESSURE below), records "vram-asked" and
                    waits managed_grace_s -- across the loop's ticks, the RAM
@@ -123,7 +124,9 @@ cerberus-sessions.slice -- any `lms`
 call starts the daemon where it was typed, and an agent's command is a scope
 there, so every model it loads then has an agent command's cap and weight.
 It warns once per daemon (the notification says to run `lms daemon down`,
-so that it starts again in lmstudio.service) and ends nothing for it.
+so that it starts again in lmstudio.service -- or, for a llama-server alone
+there, to use llama-server.service, the desktop's own) and ends nothing for
+it.
 
 ON BATTERY (power_state.py: unplugged, or the battery saver on) only the GPU
 half backs off, to every GPU_BATTERY_S. The RAM watch stays at once a
@@ -729,8 +732,8 @@ def vram_readings(vram_s):
     return min(2, max(1, -(-int(vram_s) // GPU_EVERY)))
 
 
-ENGINE_NAMES = {"cerberus.service": "Cerberus", "lmstudio.service": "LM Studio",
-                "cerberus-lmstudio.scope": "LM Studio"}
+ENGINE_NAMES = {"cerberus.service": "Cerberus", "llama-server.service": "llama.cpp",
+                "lmstudio.service": "LM Studio", "cerberus-lmstudio.scope": "LM Studio"}
 
 
 def engine_label(unit):
@@ -1001,10 +1004,16 @@ def check_lms_scopes(state, proc="/proc"):
         f = (daemons or found)[0]
         unit = cgroup.rstrip("/").rsplit("/", 1)[-1]
         sl = "an agent's command" if any(s in cgroup + "/" for s in AGENT_SLICES) else "a heavy build"
-        notify("Railguard: LM Studio is running inside " + sl,
-               f"{f['name']} (pid {f['pid']}) lives in {unit}, so every model it loads is capped "
-               "and ended first like that command. Run `lms daemon down`, then "
-               "`systemctl --user start lmstudio.service`, so it runs inside its own limits.")
+        if daemons:
+            notify("Railguard: LM Studio is running inside " + sl,
+                   f"{f['name']} (pid {f['pid']}) lives in {unit}, so every model it loads is capped "
+                   "and ended first like that command. Run `lms daemon down`, then "
+                   "`systemctl --user start lmstudio.service`, so it runs inside its own limits.")
+        else:
+            notify("Railguard: llama-server is running inside " + sl,
+                   f"llama-server (pid {f['pid']}) lives in {unit}, so its model is capped and ended "
+                   "first like that command. The desktop's own llama.cpp server is "
+                   "llama-server.service (systemctl --user start llama-server.service), inside its own limits.")
 
 
 def daemon():

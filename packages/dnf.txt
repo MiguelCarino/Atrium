@@ -86,6 +86,11 @@ python3-cups
 # (Fedora 45 moved to 3.15 with none); Fedora's build always matches python3.
 python3-onnxruntime
 
+# Local language models: llama.cpp's llama-server (llama-server.service runs
+# it in router mode; scripts/llm_models.py). Fedora's build has the CPU and
+# ROCm backends; a llama-server of your own in ~/.local/bin wins over it.
+llama-cpp
+
 # The secret service the scripts keep keys in (secret-tool): KDE Plasma uses
 # KWallet instead, and it goes when Plasma is removed (install.sh step 5).
 # The daemon itself is not listed: install.sh adds it by release --

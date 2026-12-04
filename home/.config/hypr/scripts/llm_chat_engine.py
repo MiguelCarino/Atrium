@@ -12,15 +12,16 @@ against a fake server.
 
 WHERE IT ASKS (endpoint()):
 
-    local    LM Studio's own server, http://localhost:<port>/v1 (the port
-             from LM Studio's config, llm_models.server_port(): 1234 unless
-             it says otherwise). The window readies the model first --
-             llm_models.ensure_local: lmstudio.service started inside its
-             limits, the server up, the model loaded with llm.json's
-             context and an idle TTL -- and unloads it on request.
-    server   one more OpenAI-compatible server, for Ollama
-             (http://localhost:11434/v1), llama.cpp's llama-server
-             (http://localhost:8080/v1), vLLM, or a remote provider: its
+    local    the desktop's engine (llm_models.engine()): llama.cpp's
+             llama-server, http://127.0.0.1:8080/v1 (llm_models.local_base();
+             llm.json "llamacpp_url" for another llama-server) -- or LM
+             Studio's own server, http://localhost:<port>/v1, where it is
+             the engine. The window readies the model first --
+             llm_models.ensure_local: the engine's unit started inside its
+             limits, the server up, the model loaded -- and unloads it on
+             request.
+    server   one more OpenAI-compatible server: another llama-server, vLLM,
+             Ollama (http://localhost:11434/v1), or a remote provider: its
              base URL in llm.json "server_url" (Settings > AI & models, or
              `llm_models.py set server_url URL`), an API key, if it wants
              one, in "server_key" (or $LLM_SERVER_KEY, which wins). The key
@@ -42,13 +43,13 @@ goes back as a "tool" message, and the model is asked again -- at most
 MAX_STEPS times per message; the last time without tools, so it has to
 answer with what it has.
 
-A server or model without function calling (Ollama's "does not support
-tools", llama-server without --jinja, an HTTP error to a request with
+A server or model without function calling (llama-server without --jinja,
+Ollama's "does not support tools", an HTTP error to a request with
 tools before anything was streamed): the same request again without tools,
 and the window says "plain chat, no tools" for that model from then on.
 
-Images go as image_url parts with data: URIs. llm_models knows from lms ls
-which local models have vision; any other is tried, and a server that
+Images go as image_url parts with data: URIs. llm_models knows which local
+models have vision (a projector next to the GGUF, or lms ls's word); any other is tried, and a server that
 turns the picture down gets a plain error saying the model may not see
 images (the message is not kept, so the next one is not refused again).
 
@@ -136,7 +137,7 @@ from urllib.parse import urlsplit
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 try:
-    import llm_models           # the registry and LM Studio's port: no GTK
+    import llm_models           # the registry and the engine's address: no GTK
 except Exception:               # noqa: BLE001  (a bare default then)
     llm_models = None
 try:
@@ -164,14 +165,17 @@ DENY_MESSAGE = "The user denied this in the chat window."
 
 
 # -- where to ask ----------------------------------------------------------------------------
-def lmstudio_base():
-    port = llm_models.server_port() if llm_models is not None else 1234
-    return f"http://localhost:{port}/v1"
+def local_api():
+    """The engine's OpenAI API: llama.cpp's http://127.0.0.1:8080/v1 unless
+    llm.json says otherwise (llm_models.local_base())."""
+    base = llm_models.local_base() if llm_models is not None else "http://127.0.0.1:8080"
+    return base + "/v1"
 
 
 def endpoint(kind="local"):
-    """{"kind", "base", "key", "label"} for a model's kind: LM Studio's
-    server for "local", llm.json's server for "server" (None: not set)."""
+    """{"kind", "base", "key", "label"} for a model's kind: the engine's
+    server for "local" (llama.cpp, or LM Studio), llm.json's server for
+    "server" (None: not set)."""
     if kind == "server":
         conf = llm_models.settings() if llm_models is not None else {}
         base = (conf.get("server_url") or "").strip().rstrip("/")
@@ -179,7 +183,8 @@ def endpoint(kind="local"):
             return None
         key = os.environ.get("LLM_SERVER_KEY") or conf.get("server_key") or ""
         return {"kind": "server", "base": base, "key": key, "label": urlsplit(base).netloc or base}
-    return {"kind": "local", "base": lmstudio_base(), "key": "", "label": "LM Studio"}
+    label = llm_models.engine_label() if llm_models is not None else "llama.cpp"
+    return {"kind": "local", "base": local_api(), "key": "", "label": label}
 
 
 class ServerError(Exception):

@@ -3,7 +3,7 @@
 # (window titles, copies, notifications, captions; a screenshot + OCR when
 # that source is on and one is due) and prunes what is past its days. The
 # embeddings are not done here: desktop-index.service's hourly run does them
-# (desktop-memory.py embed_hourly), so LM Studio is not woken every 5 min.
+# (desktop-memory.py embed_hourly), so the model engine is not woken every 5 min.
 # Cheap: a second or two, nothing at all while Settings > Privacy has the
 # memory off (the prune still runs).
 [Unit]
