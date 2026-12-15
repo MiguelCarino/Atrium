@@ -7,6 +7,7 @@
 
 const I18N = {
     es: {
+        "JavaScript licence information": "Información de licencias de JavaScript",
         "Themes": "Temas",
         "One click in Settings restyles the bar, windows, terminal, notifications, wallpaper and sounds together.": "Un clic en Ajustes cambia a la vez el estilo de la barra, las ventanas, la terminal, las notificaciones, el fondo y los sonidos.",
         "Screenshots from a 1920×1080 laptop, in each of the three layouts: the top bar alone, the top bar with the dock, or the taskbar without a top bar.": "Pantallazos de un portátil de 1920×1080, en cada una de las tres disposiciones: solo la barra superior, la barra superior con el dock, o la barra de tareas sin barra superior.",
@@ -68,6 +69,7 @@ const I18N = {
         'Licence': 'Licencia',
     },
     'pt-BR': {
+        "JavaScript licence information": "Informações de licença do JavaScript",
         "Themes": "Temas",
         "One click in Settings restyles the bar, windows, terminal, notifications, wallpaper and sounds together.": "Um clique nas Configurações muda juntos o visual da barra, das janelas, do terminal, das notificações, do papel de parede e dos sons.",
         "Screenshots from a 1920×1080 laptop, in each of the three layouts: the top bar alone, the top bar with the dock, or the taskbar without a top bar.": "Pantallazos de un portátil de 1920×1080, en cada una de las tres disposiciones: solo la barra superior, la barra superior con el dock, o la barra de tareas sin barra superior.",
@@ -129,6 +131,7 @@ const I18N = {
         'Licence': 'Licença',
     },
     ja: {
+        "JavaScript licence information": "JavaScriptのライセンス情報",
         "Themes": "テーマ",
         "One click in Settings restyles the bar, windows, terminal, notifications, wallpaper and sounds together.": "設定でワンクリックすると、バー、ウィンドウ、ターミナル、通知、壁紙、サウンドがまとめて変わります。",
         "Screenshots from a 1920×1080 laptop, in each of the three layouts: the top bar alone, the top bar with the dock, or the taskbar without a top bar.": "1920×1080 のノート PC で撮ったスクリーンショットです。トップバーのみ、トップバーとドック、トップバーなしのタスクバーの 3 つのレイアウトで表示します。",
@@ -190,6 +193,7 @@ const I18N = {
         'Licence': 'ライセンス',
     },
     ru: {
+        "JavaScript licence information": "Сведения о лицензиях JavaScript",
         "Themes": "Темы",
         "One click in Settings restyles the bar, windows, terminal, notifications, wallpaper and sounds together.": "Один щелчок в «Настройках» меняет сразу панель, окна, терминал, уведомления, обои и звуки.",
         "Screenshots from a 1920×1080 laptop, in each of the three layouts: the top bar alone, the top bar with the dock, or the taskbar without a top bar.": "Снимки экрана с ноутбука 1920×1080 в каждой из трёх раскладок: только верхняя панель, верхняя панель с доком или панель задач без верхней панели.",
